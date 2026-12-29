@@ -81,11 +81,114 @@ def w03(h):
         assert_status(denied, 403, "denied preflight")
         assert denied.json()["error"]["code"] == "cors_origin_denied"
         assert denied.header("Access-Control-Allow-Origin") == ""
+        missing_origin = client.options(
+            "/api/v1/events",
+            headers={"Access-Control-Request-Method": "GET"},
+        )
+        assert_status(missing_origin, 400, "missing preflight origin")
+        assert missing_origin.json()["error"]["code"] == "cors_origin_required"
+        bad_method = client.options(
+            "/api/v1/events",
+            headers={
+                "Origin": WEB_ORIGIN,
+                "Access-Control-Request-Method": "DELETE",
+            },
+        )
+        assert_status(bad_method, 403, "preflight bad method")
+        assert bad_method.json()["error"]["code"] == "cors_method_denied"
 
 
 @register("w04_web_hold_post_cors", "Web 端提交 hold：CORS 与 hold 返回结构", "web")
 def w04(h):
     with h.server() as client:
+        missing_key = client.post(
+            "/api/v1/holds",
+            json_body={"event_id": 1, "zone_id": 1, "quantity": 1},
+            headers={"X-Client-Type": "web", "Origin": WEB_ORIGIN},
+        )
+        assert_status(missing_key, 400, "missing idempotency key")
+        assert missing_key.json()["error"]["code"] == "missing_idempotency_key"
+        long_key = client.post(
+            "/api/v1/holds",
+            json_body={"event_id": 1, "zone_id": 1, "quantity": 1},
+            headers={
+                "X-Client-Type": "web",
+                "Origin": WEB_ORIGIN,
+                "Idempotency-Key": "k" * 129,
+            },
+        )
+        assert_status(long_key, 400, "long idempotency key")
+        assert long_key.json()["error"]["code"] == "invalid_idempotency_key"
+        raw_body = b'{"event_id":'
+        bad_json = client.post(
+            "/api/v1/holds",
+            raw_body=raw_body,
+            headers={
+                "X-Client-Type": "web",
+                "Origin": WEB_ORIGIN,
+                "Idempotency-Key": "bad-json",
+                "Content-Type": "application/json",
+            },
+        )
+        assert_status(bad_json, 400, "invalid hold json")
+        assert bad_json.json()["error"]["code"] == "invalid_json"
+        unknown_field = client.post(
+            "/api/v1/holds",
+            json_body={"event_id": 1, "zone_id": 1, "quantity": 1, "extra": 1},
+            headers={
+                "X-Client-Type": "web",
+                "Origin": WEB_ORIGIN,
+                "Idempotency-Key": "unknown-field",
+            },
+        )
+        assert_status(unknown_field, 400, "unknown hold field")
+        assert unknown_field.json()["error"]["code"] == "invalid_json"
+        for index, quantity in enumerate((0, 21)):
+            invalid_quantity = client.post(
+                "/api/v1/holds",
+                json_body={"event_id": 1, "zone_id": 1, "quantity": quantity},
+                headers={
+                    "X-Client-Type": "web",
+                    "Origin": WEB_ORIGIN,
+                    "Idempotency-Key": f"invalid-quantity-{index}",
+                },
+            )
+            assert_status(invalid_quantity, 422, "invalid quantity")
+            assert invalid_quantity.json()["error"]["code"] == "validation_error"
+        unknown_event = client.post(
+            "/api/v1/holds",
+            json_body={"event_id": 999, "zone_id": 1, "quantity": 1},
+            headers={
+                "X-Client-Type": "web",
+                "Origin": WEB_ORIGIN,
+                "Idempotency-Key": "unknown-event",
+            },
+        )
+        assert_status(unknown_event, 404, "unknown hold event")
+        assert unknown_event.json()["error"]["code"] == "not_found"
+        unknown_zone = client.post(
+            "/api/v1/holds",
+            json_body={"event_id": 1, "zone_id": 999999, "quantity": 1},
+            headers={
+                "X-Client-Type": "web",
+                "Origin": WEB_ORIGIN,
+                "Idempotency-Key": "unknown-zone",
+            },
+        )
+        assert_status(unknown_zone, 404, "unknown hold zone")
+        assert unknown_zone.json()["error"]["code"] == "not_found"
+        mismatch = client.post(
+            "/api/v1/holds",
+            json_body={"event_id": 2, "zone_id": 1, "quantity": 1},
+            headers={
+                "X-Client-Type": "web",
+                "Origin": WEB_ORIGIN,
+                "Idempotency-Key": "zone-event-mismatch",
+            },
+        )
+        assert_status(mismatch, 422, "zone event mismatch")
+        assert mismatch.json()["error"]["code"] == "validation_error"
+
         response = client.post(
             "/api/v1/holds",
             json_body={"event_id": 1, "zone_id": 1, "quantity": 1},
@@ -101,8 +204,24 @@ def w04(h):
         assert payload["client_type"] == "web" and payload["api_version"] == "v2"
         assert payload["status"] == "held" and payload["quantity"] == 1
         assert payload["remaining"] >= 0
+        assert payload["created_at"].endswith("Z")
         assert response.header("Access-Control-Allow-Origin") == WEB_ORIGIN
         assert "ETag" in response.header("Access-Control-Expose-Headers")
+        assert "no-store" in response.header("Cache-Control")
+        assert response.header("ETag") == ""
+        assert response.header("X-API-Version") == "v2"
+
+        conflict = client.post(
+            "/api/v1/holds",
+            json_body={"event_id": 1, "zone_id": 1, "quantity": 2},
+            headers={
+                "X-Client-Type": "web",
+                "Origin": WEB_ORIGIN,
+                "Idempotency-Key": "web-hold-1",
+            },
+        )
+        assert_status(conflict, 409, "same key different hold")
+        assert conflict.json()["error"]["code"] == "idempotency_conflict"
 
 
 @register("w05_web_disallowed_origin_get", "Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头", "web")

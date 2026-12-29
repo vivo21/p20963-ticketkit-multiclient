@@ -82,10 +82,44 @@ def r04(h):
         assert after.json()["items"][0]["available"] == available_before - 2
 
         zones = client.get(
-            "/api/v1/events/1/seat-zones?limit=2",
+            "/api/v1/events/1/seat-zones?limit=3",
             headers={"X-Client-Type": "desktop"},
         )
         assert_status(zones, 200, "zones before concurrency")
+        third = zones.json()["items"][2]
+        same_key_available = int(third["available"])
+        same_key_barrier = threading.Barrier(4)
+
+        def same_key_worker(index: int):
+            client_type = ("desktop", "mobile", "web")[index % 3]
+            headers = {
+                "X-Client-Type": client_type,
+                "Idempotency-Key": "concurrent-same-key",
+            }
+            if client_type == "web":
+                headers["Origin"] = "https://tickets.example.test"
+            same_key_barrier.wait(timeout=10)
+            return client.post(
+                "/api/v1/holds",
+                json_body={"event_id": 1, "zone_id": 3, "quantity": 1},
+                headers=headers,
+            )
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            same_key_responses = list(pool.map(same_key_worker, range(4)))
+        assert all(response.status == 201 for response in same_key_responses), [
+            (response.status, response.text()[:120]) for response in same_key_responses
+        ]
+        assert len({response.body for response in same_key_responses}) == 1
+        assert len({response.json()["hold_code"] for response in same_key_responses}) == 1
+        assert sum(response.header("Idempotent-Replayed") == "true" for response in same_key_responses) == 3
+        zone_three = client.get(
+            "/api/v1/events/1/seat-zones?limit=3",
+            headers={"X-Client-Type": "desktop"},
+        )
+        assert_status(zone_three, 200, "zone three after same-key concurrency")
+        assert zone_three.json()["items"][2]["available"] == same_key_available - 1
+
         second = zones.json()["items"][1]
         quantity = int(second["available"])
         assert 1 <= quantity <= 20, quantity

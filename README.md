@@ -11,7 +11,7 @@
 | `https://github.com/vivo21/p20963-ticketkit-multiclient` | 本审查包，默认/受审分支 `review-p20963`；包含 12 项交付物、参考/替代解、规避样本与证据 |
 | `https://github.com/vivo21/p20963-ticketkit-workspace` | 做题者干净工作区，默认分支 `workspace`，单提交 `458c9e165b838ea5fe9cd34a494bd047ca06bd54`；只有 TASK、trajectory、初始 multiclient 与许可证 |
 
-本审查分支的最终 HEAD 与人工复核状态记录在工作台 `delivery.json` / `selfcheck.md`；包内不写自指 HEAD。
+审查包代码、判分器与主证据冻结于提交 A=`775d76299c04352e80d5451577545a146838afa2`；后续交接提交只补 `EVIDENCE.md` 克隆记录、`SELF-CHECK.md` 与 `MANIFEST.sha256`。最终 HEAD 与人工复核状态记录在工作台 `delivery.json` / `selfcheck.md`；包内不写自指 HEAD。
 
 ## 竞标 12 项交付物对照
 

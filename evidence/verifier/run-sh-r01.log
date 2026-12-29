@@ -1,0 +1,10 @@
+﻿candidate=multiclient
+go=go version go1.27.5 windows/amd64
+python=3.13.18 sqlite3=3.55.0 platform=Windows-11-10.0.26300-SP0
+RUN  r01_health_and_seed_counts  健康检查与 seed_multiclient 固定种子计数
+PASS r01_health_and_seed_counts  健康检查与 seed_multiclient 固定种子计数
+SUMMARY passed=1 failed=0 total_run=1
+RESULT_BEGIN
+passed=1 failed=0 total_run=1
+r01_health_and_seed_counts passed  健康检查与 seed_multiclient 固定种子计数
+RESULT_END

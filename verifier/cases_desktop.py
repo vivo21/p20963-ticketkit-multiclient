@@ -153,3 +153,28 @@ def d05(h):
         )
         assert_status(invalid_client, 400, "invalid client")
         assert invalid_client.json()["error"]["code"] == "invalid_client_type"
+
+        first_page = client.get(
+            "/api/v1/events?limit=1", headers={"X-Client-Type": "desktop"}
+        )
+        assert_status(first_page, 200, "event cursor source")
+        event_cursor = first_page.json()["next_cursor"]
+        wrong_resource = client.get(
+            query("/api/v1/events/1/seat-zones", limit=1, cursor=event_cursor),
+            headers={"X-Client-Type": "desktop"},
+        )
+        assert_status(wrong_resource, 400, "event cursor on zones")
+        assert wrong_resource.json()["error"]["code"] == "invalid_cursor"
+
+        zone_page = client.get(
+            "/api/v1/events/1/seat-zones?limit=1",
+            headers={"X-Client-Type": "desktop"},
+        )
+        assert_status(zone_page, 200, "zone cursor source")
+        zone_cursor = zone_page.json()["next_cursor"]
+        wrong_event = client.get(
+            query("/api/v1/events/2/seat-zones", limit=1, cursor=zone_cursor),
+            headers={"X-Client-Type": "desktop"},
+        )
+        assert_status(wrong_event, 400, "zone cursor on another event")
+        assert wrong_event.json()["error"]["code"] == "invalid_cursor"

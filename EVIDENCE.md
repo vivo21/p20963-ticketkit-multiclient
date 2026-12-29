@@ -121,6 +121,24 @@ PASS r01_health_and_seed_counts
 SUMMARY passed=1 failed=0 total_run=1
 ```
 
-## 7. 仓库、克隆与清单（最终交接补齐）
+## 7. 仓库、匿名克隆与清单
 
-审查分支只推 `review-p20963`，不推 main；做题者仓库只推 `workspace` 单提交 `458c9e165b838ea5fe9cd34a494bd047ca06bd54`。最终匿名克隆、`MANIFEST.sha256` 逐文件校验与完整 git HEAD 由工作台 `selfcheck.md` / `delivery.json` 记录；`evidence/verifier/clone-*.log` 收录本包克隆后的复跑结果。
+审查分支只推 `review-p20963`，不推 main；提交 A=`775d76299c04352e80d5451577545a146838afa2`。做题者仓库只推 `workspace` 单提交 `458c9e165b838ea5fe9cd34a494bd047ca06bd54`。
+
+匿名全新克隆 A（无 token）：
+
+```text
+ticket-clone-package HEAD=775d76299c04352e80d5451577545a146838afa2 files=2450
+ticket-clone-workspace HEAD=458c9e165b838ea5fe9cd34a494bd047ca06bd54 files=2214
+workspace multiclient 源文件=28，solutions/verifier/evidence/solution 均不存在，泄漏扫描无命中
+```
+
+克隆后重新运行（原始日志见 `evidence/verifier/clone-*.log`）：
+
+```text
+workspace go test -mod=vendor ./... exit 0（[no test files]）
+reference: SUMMARY passed=26 failed=0 total_run=26
+alternative: SUMMARY passed=26 failed=0 total_run=26
+```
+
+最终交接提交 `MANIFEST.sha256` 与完整 HEAD 由工作台 `selfcheck.md` / `delivery.json` 记录。

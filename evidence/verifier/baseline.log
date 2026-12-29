@@ -116,7 +116,7 @@ Traceback (most recent call last):
   File "<REPO>\verifier\harness.py", line 335, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_mobile.py", line 128, in m04
+  File "<REPO>\verifier\cases_mobile.py", line 143, in m04
     assert events.header("X-API-Version") == "v1"
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError
@@ -127,7 +127,7 @@ Traceback (most recent call last):
   File "<REPO>\verifier\harness.py", line 335, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_mobile.py", line 164, in m05
+  File "<REPO>\verifier\cases_mobile.py", line 179, in m05
     assert payload["limit"] <= 10
            ^^^^^^^^^^^^^^^^^^^^^^
 AssertionError
@@ -182,13 +182,13 @@ Traceback (most recent call last):
   File "<REPO>\verifier\harness.py", line 335, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_web.py", line 98, in w04
-    assert_status(response, 201, "web hold")
-    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<REPO>\verifier\cases_web.py", line 109, in w04
+    assert_status(missing_key, 400, "missing idempotency key")
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "<REPO>\verifier\harness.py", line 304, in assert_status
     assert response.status == expected, (
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: web hold: status=501, want 201; body={"error":{"code":"not_implemented","message":"hold idempotency is not implemented yet"}}
+AssertionError: missing idempotency key: status=501, want 400; body={"error":{"code":"not_implemented","message":"hold idempotency is not implemented yet"}}
 
 RUN  w05_web_disallowed_origin_get  Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头
 FAIL w05_web_disallowed_origin_get  Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头
@@ -196,7 +196,7 @@ Traceback (most recent call last):
   File "<REPO>\verifier\harness.py", line 335, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_web.py", line 115, in w05
+  File "<REPO>\verifier\cases_web.py", line 234, in w05
     assert_status(denied, 403, "web denied get")
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "<REPO>\verifier\harness.py", line 304, in assert_status

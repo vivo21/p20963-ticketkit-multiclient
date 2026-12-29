@@ -101,6 +101,21 @@ def m03(h):
         assert per_client["desktop"] == per_client["mobile"] == per_client["web"]
         assert [item for page in per_client["desktop"] for item in page[0]] == list(range(1, 31))
 
+        v1_pages = []
+        cursor = None
+        for _ in range(12):
+            response = client.get(
+                query("/api/v1/events", limit=5, cursor=cursor),
+                headers={"X-Client-Type": "desktop", "X-API-Version": "v1"},
+            )
+            assert_status(response, 200, "desktop v1 events")
+            payload = response.json()
+            v1_pages.append(([item["id"] for item in payload["items"]], payload["next_cursor"]))
+            cursor = payload["next_cursor"]
+            if cursor is None:
+                break
+        assert v1_pages == per_client["desktop"]
+
         zone_tokens = {}
         for client_type in ("desktop", "mobile", "web"):
             headers = {"X-Client-Type": client_type}

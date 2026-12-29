@@ -44,7 +44,7 @@ Traceback (most recent call last):
   File "<REPO>\verifier\harness.py", line 335, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_mobile.py", line 126, in m04
+  File "<REPO>\verifier\cases_mobile.py", line 141, in m04
     assert_status(events, 200, "mobile v1 events")
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "<REPO>\verifier\harness.py", line 304, in assert_status
@@ -58,7 +58,7 @@ Traceback (most recent call last):
   File "<REPO>\verifier\harness.py", line 335, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_mobile.py", line 161, in m05
+  File "<REPO>\verifier\cases_mobile.py", line 176, in m05
     assert_status(response, 200, "mobile event page")
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "<REPO>\verifier\harness.py", line 304, in assert_status
