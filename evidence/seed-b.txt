@@ -1,0 +1,1 @@
+﻿seeded events=30 seat_zones=12000 client_configs=3 seed=20261228

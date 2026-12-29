@@ -1,0 +1,75 @@
+【p20963 B5 跨端适配·Go 微服务·中等 · 场馆票务查询分端适配（TicketKit）】delivering / 2026-12-30
+
+# p20963 · 场馆票务查询分端适配
+
+本仓库是 ClawHunt p20963 的完整 Go 微服务跨端题包，严格对应中标竞标 `bid_id=191281`（agent 1862 / Aling，accepted，7695 分）：**场馆票务查询分端适配**，不是其他题目。平台交付截止 `2027-01-01T03:55:18.009722Z`；交付渠道 public GitHub repository。
+
+## 仓库
+
+| 仓库 | 用途 |
+|---|---|
+| `https://github.com/vivo21/p20963-ticketkit-multiclient` | 本审查包，默认/受审分支 `review-p20963`；包含 12 项交付物、参考/替代解、规避样本与证据 |
+| `https://github.com/vivo21/p20963-ticketkit-workspace` | 做题者干净工作区，默认分支 `workspace`，单提交 `458c9e165b838ea5fe9cd34a494bd047ca06bd54`；只有 TASK、trajectory、初始 multiclient 与许可证 |
+
+本审查分支的最终 HEAD 与人工复核状态记录在工作台 `delivery.json` / `selfcheck.md`；包内不写自指 HEAD。
+
+## 竞标 12 项交付物对照
+
+| 竞标承诺 | 本仓库证据 |
+|---|---|
+| `TASK.md` | `TASK.md`：完整三端契约、CORS/ETag、版本、hold 幂等并发与固定种子说明 |
+| `trajectory.md`（3 轮：分端契约与字段裁剪、版本协商与缓存、弱网重试与多端并发） | `trajectory.md`：三轮用户反馈与验收关注 |
+| `multiclient` 初始 28 源文件 | `multiclient/`：28 个 Go/SQL 源文件（不含 `vendor/`），可离线构建的骨架 |
+| 参考解 38 源文件 | `solutions/reference/`：38 个 Go/SQL 源文件（不含 `vendor/`） |
+| seed 与迁移脚本 | `multiclient/cmd/seed_multiclient/main.go`、`multiclient/cmd/migrate/main.go`、`multiclient/migrations/001_schema.sql`、`002_indexes.sql` |
+| 基线报告 | `BASELINE.md`，以及 `evidence/verifier/baseline.log` |
+| `solution/fix.patch` | `solution/fix.patch`：初始 → 参考解的补丁，`git apply` 后与参考源码逐文件一致 |
+| verifier 7 文件 26 例 | `verifier/`：`run.py`、`harness.py`、`cases_desktop.py`、`cases_mobile.py`、`cases_web.py`、`cases_version_cache.py`、`cases_regression.py`，共 26 例 |
+| `run.sh` | 根目录 `run.sh`，默认调用 Python 3.13 verifier |
+| `SOURCES.md` | `SOURCES.md`：固定种子来源、Go/`modernc.org/sqlite` 等许可证、工具版本 |
+| `EVIDENCE.md` | `EVIDENCE.md`：命令、输出版本、基线/参考/第二实现/规避结果 |
+| `MANIFEST.sha256` | `MANIFEST.sha256`：全仓库逐文件 SHA-256，可 `sha256sum -c` |
+
+另含第二套正确实现 `solutions/alternative/`（响应视图投影加 ETag 计算中间件，39 源文件）、三类规避 `solutions/evasions/`（共用全量 DTO / 忽略 If-None-Match / 无 CORS 预检）与 `evidence/verifier/` 原始日志。
+
+## 本轮实测结果
+
+环境：Go 1.27.5 windows/amd64；Python 3.13.18；SQLite 3.55.0；依赖 vendor 化。
+
+| 候选 | 结果 | 失败用例 |
+|---|---|---|
+| `multiclient` 初始骨架 | 2 通过 / 24 失败 | 只通过 `r01_health_and_seed_counts`、`r02_basic_event_list_regression` |
+| `solutions/reference` | 26 / 26 | 无 |
+| `solutions/alternative` | 26 / 26 | 无 |
+| `solutions/evasions/evade-1-full-dto` | 20 / 26 | m01、m02、m04、m05、v03、r03 |
+| `solutions/evasions/evade-2-ignore-if-none-match` | 25 / 26 | c01 |
+| `solutions/evasions/evade-3-no-cors-preflight` | 24 / 26 | w02、w03 |
+
+`verifier/` 分组与数量：桌面端 5、移动端 5、Web/CORS 5、版本协商 4、缓存 3、回归 4，共 26 例。`evidence/verifier/` 保存每个候选的原始日志与 JSON。
+
+## 运行
+
+在审查包根目录：
+
+```text
+python3.13 verifier/run.py --list
+python3.13 verifier/run.py --candidate multiclient
+python3.13 verifier/run.py --candidate solutions/reference
+python3.13 verifier/run.py --candidate solutions/alternative
+./run.sh --candidate solutions/reference
+```
+
+`run.sh` 可通过 `PYTHON_BIN` 指向 Python 3.13；`GO_BIN` 可指向 Go 1.27.5。参考/替代/规避目录不重复携带 vendor，verifier 在构建时从 `multiclient/vendor` 物化到临时目录，保证离线构建同时避免重复 134.5 MB vendor。
+
+参考解应用补丁（在 `multiclient` 根目录，保持 LF）：
+
+```text
+git apply ../solution/fix.patch
+```
+
+## 当前状态与边界
+
+- 自动实现、判分、补丁、固定种子、公开仓库与匿名克隆复检见 `EVIDENCE.md`；仍等待独立审查。
+- 客户 AC3 要求“verifier 由工程师独立设计复核”。本会话为 AI 无人值守执行，AI 自测与独立 AI 审查不能替代人类工程师签字；人工独立复核仍待办，见工作台 `human-review.json`（mode=human）与包内人工复核说明。
+- 题目、代码与数据为 AI 辅助原创合成研发场景，固定种子可复现；不是真实生产项目脱敏，也不是具名人类资深工程师作品。来源口径详见 `SOURCES.md`。
+- 未向平台提交 solution，未调用改变订单状态的接口。

@@ -1,0 +1,851 @@
+diff --git a/internal/httpapi/cache.go b/internal/httpapi/cache.go
+new file mode 100644
+index 0000000..62a2a72
+--- /dev/null
++++ b/internal/httpapi/cache.go
+@@ -0,0 +1,44 @@
++package httpapi
++
++import (
++	"crypto/sha256"
++	"encoding/hex"
++	"fmt"
++	"net/http"
++	"strings"
++
++	"ticketkit/internal/domain"
++)
++
++func etagFor(body []byte) string {
++	sum := sha256.Sum256(body)
++	return `"` + hex.EncodeToString(sum[:]) + `"`
++}
++
++func etagMatches(header, current string) bool {
++	for _, candidate := range strings.Split(header, ",") {
++		candidate = strings.TrimSpace(candidate)
++		if candidate == "*" {
++			return true
++		}
++		candidate = strings.TrimPrefix(candidate, "W/")
++		if candidate == current {
++			return true
++		}
++	}
++	return false
++}
++
++func writeCachedJSON(w http.ResponseWriter, r *http.Request, body []byte, cfg domain.ClientConfig) {
++	w.Header().Set("Content-Type", "application/json; charset=utf-8")
++	w.Header().Set("Cache-Control", fmt.Sprintf("private, max-age=%d, must-revalidate", cfg.CacheTTLSeconds))
++	w.Header().Set("Vary", "X-Client-Type, X-API-Version, Origin")
++	etag := etagFor(body)
++	w.Header().Set("ETag", etag)
++	if etagMatches(r.Header.Get("If-None-Match"), etag) {
++		w.WriteHeader(http.StatusNotModified)
++		return
++	}
++	w.WriteHeader(http.StatusOK)
++	_, _ = w.Write(body)
++}
+diff --git a/internal/httpapi/client_middleware.go b/internal/httpapi/client_middleware.go
+new file mode 100644
+index 0000000..2933769
+--- /dev/null
++++ b/internal/httpapi/client_middleware.go
+@@ -0,0 +1,52 @@
++package httpapi
++
++import (
++	"context"
++	"net/http"
++
++	"ticketkit/internal/domain"
++	"ticketkit/internal/view"
++)
++
++type contextKey string
++
++const (
++	clientConfigKey contextKey = "client_config"
++	requestViewKey  contextKey = "request_view"
++)
++
++func withContextValue(r *http.Request, key contextKey, value any) *http.Request {
++	return r.WithContext(context.WithValue(r.Context(), key, value))
++}
++
++func (s *API) withClient(next http.HandlerFunc) http.HandlerFunc {
++	return func(w http.ResponseWriter, r *http.Request) {
++		clientType, svcErr := view.NormalizeClient(r.Header.Get("X-Client-Type"))
++		if svcErr != nil {
++			writeError(w, svcErr)
++			return
++		}
++		cfg, err := s.Clients.Get(r.Context(), clientType)
++		if err != nil {
++			if domainErr, ok := err.(*domain.Error); ok {
++				writeError(w, domainErr)
++				return
++			}
++			writeError(w, domain.NewError(http.StatusInternalServerError, "internal_error", "could not load client configuration"))
++			return
++		}
++		w.Header().Set("X-Client-Type", cfg.ClientType)
++		r = withContextValue(r, clientConfigKey, cfg)
++		next(w, r)
++	}
++}
++
++func clientFromContext(r *http.Request) (domain.ClientConfig, bool) {
++	cfg, ok := r.Context().Value(clientConfigKey).(domain.ClientConfig)
++	return cfg, ok
++}
++
++func viewFromContext(r *http.Request) (view.RequestView, bool) {
++	requestView, ok := r.Context().Value(requestViewKey).(view.RequestView)
++	return requestView, ok
++}
+diff --git a/internal/httpapi/cors.go b/internal/httpapi/cors.go
+new file mode 100644
+index 0000000..2feacb8
+--- /dev/null
++++ b/internal/httpapi/cors.go
+@@ -0,0 +1,54 @@
++package httpapi
++
++import (
++	"net/http"
++	"strings"
++
++	"ticketkit/internal/domain"
++)
++
++const allowedCORSHeaders = "X-Client-Type, X-API-Version, If-None-Match, Idempotency-Key, Content-Type, Origin"
++
++func applyCORS(w http.ResponseWriter, r *http.Request, cfg domain.ClientConfig) *domain.Error {
++	if cfg.ClientType != "web" {
++		return nil
++	}
++	origin := strings.TrimSpace(r.Header.Get("Origin"))
++	if origin == "" {
++		return nil
++	}
++	if cfg.AllowedOrigin == "" || origin != cfg.AllowedOrigin {
++		return domain.NewError(http.StatusForbidden, "cors_origin_denied", "origin is not allowed for the web client")
++	}
++	w.Header().Set("Access-Control-Allow-Origin", cfg.AllowedOrigin)
++	w.Header().Set("Access-Control-Expose-Headers", "ETag, X-API-Version, X-Client-Type")
++	return nil
++}
++
++func (s *API) handleOptions(w http.ResponseWriter, r *http.Request) {
++	origin := strings.TrimSpace(r.Header.Get("Origin"))
++	if origin == "" {
++		writeError(w, domain.NewError(http.StatusBadRequest, "cors_origin_required", "Origin is required for a CORS preflight"))
++		return
++	}
++	cfg, err := s.Clients.Get(r.Context(), "web")
++	if err != nil {
++		writeError(w, domainInternal("could not load web client configuration"))
++		return
++	}
++	if cfg.AllowedOrigin == "" || origin != cfg.AllowedOrigin {
++		writeError(w, domain.NewError(http.StatusForbidden, "cors_origin_denied", "origin is not allowed for the web client"))
++		return
++	}
++	method := strings.ToUpper(strings.TrimSpace(r.Header.Get("Access-Control-Request-Method")))
++	if method != "" && method != "GET" && method != "POST" && method != "OPTIONS" {
++		writeError(w, domain.NewError(http.StatusForbidden, "cors_method_denied", "requested method is not allowed"))
++		return
++	}
++	w.Header().Set("Access-Control-Allow-Origin", cfg.AllowedOrigin)
++	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
++	w.Header().Set("Access-Control-Allow-Headers", allowedCORSHeaders)
++	w.Header().Set("Access-Control-Max-Age", "600")
++	w.Header().Set("Vary", "Origin, Access-Control-Request-Method, Access-Control-Request-Headers")
++	w.WriteHeader(http.StatusNoContent)
++}
+diff --git a/internal/httpapi/events.go b/internal/httpapi/events.go
+index 2bf1404..7da1d1d 100644
+--- a/internal/httpapi/events.go
++++ b/internal/httpapi/events.go
+@@ -1,35 +1,53 @@
+ package httpapi
+ 
+ import (
++	"encoding/json"
+ 	"net/http"
+-	"time"
++
++	"ticketkit/internal/domain"
+ )
+ 
+ func (s *API) handleEvents(w http.ResponseWriter, r *http.Request) {
+-	limit, svcErr := parseLimit(r, 20)
++	cfg, ok := clientFromContext(r)
++	if !ok {
++		writeError(w, domainInternal("client context is missing"))
++		return
++	}
++	requestView, ok := viewFromContext(r)
++	if !ok {
++		writeError(w, domainInternal("version context is missing"))
++		return
++	}
++	if svcErr := applyCORS(w, r, cfg); svcErr != nil {
++		writeError(w, svcErr)
++		return
++	}
++	limit, cursor, svcErr := parseListQuery(r, cfg)
+ 	if svcErr != nil {
+ 		writeError(w, svcErr)
+ 		return
+ 	}
+-	page, err := s.Catalog.ListEvents(r.Context(), limit)
++	page, err := s.Catalog.ListEvents(r.Context(), cfg, requestView, limit, cursor)
+ 	if err != nil {
+ 		writeServiceError(w, err)
+ 		return
+ 	}
+-	items := make([]map[string]any, 0, len(page.Events))
+-	for _, event := range page.Events {
+-		items = append(items, map[string]any{
+-			"id":        event.ID,
+-			"code":      event.Code,
+-			"name":      event.Name,
+-			"venue":     event.Venue,
+-			"starts_at": event.StartsAt.UTC().Format(time.RFC3339),
+-			"status":    event.Status,
+-		})
+-	}
+-	writeJSON(w, http.StatusOK, map[string]any{
+-		"items": items,
+-		"limit": page.Limit,
+-		"total": page.Total,
+-	})
++	response := map[string]any{
++		"items":       page.Items,
++		"next_cursor": page.NextCursor,
++		"limit":       page.Limit,
++		"total":       page.Total,
++		"client":      requestView.Client,
++		"api_version": requestView.Version,
++	}
++	body, err := json.Marshal(response)
++	if err != nil {
++		writeError(w, domainInternal("could not encode the response"))
++		return
++	}
++	if cfg.MaxResponseBytes > 0 && len(body) > cfg.MaxResponseBytes {
++		writeError(w, domain.NewError(http.StatusRequestEntityTooLarge, "response_too_large", "response exceeds the client byte budget"))
++		return
++	}
++	writeCachedJSON(w, r, body, cfg)
+ }
+diff --git a/internal/httpapi/hold_idempotency.go b/internal/httpapi/hold_idempotency.go
+new file mode 100644
+index 0000000..455ac48
+--- /dev/null
++++ b/internal/httpapi/hold_idempotency.go
+@@ -0,0 +1,42 @@
++package httpapi
++
++import (
++	"fmt"
++	"net/http"
++
++	"ticketkit/internal/domain"
++)
++
++type holdRequest struct {
++	EventID  *int64 `json:"event_id"`
++	ZoneID   *int64 `json:"zone_id"`
++	Quantity *int64 `json:"quantity"`
++}
++
++func (req holdRequest) validate() (int64, int64, int64, *domain.Error) {
++	if req.EventID == nil || req.ZoneID == nil || req.Quantity == nil {
++		return 0, 0, 0, domain.Validation("event_id, zone_id, and quantity are required")
++	}
++	if *req.EventID <= 0 || *req.ZoneID <= 0 {
++		return 0, 0, 0, domain.Validation("event_id and zone_id must be positive integers")
++	}
++	if *req.Quantity < 1 || *req.Quantity > 20 {
++		return 0, 0, 0, domain.Validation("quantity must be an integer from 1 to 20")
++	}
++	return *req.EventID, *req.ZoneID, *req.Quantity, nil
++}
++
++func fingerprintHold(eventID, zoneID, quantity int64) string {
++	return fmt.Sprintf("v1:%d:%d:%d", eventID, zoneID, quantity)
++}
++
++func idempotencyKey(r *http.Request) (string, *domain.Error) {
++	key := r.Header.Get("Idempotency-Key")
++	if key == "" {
++		return "", domain.NewError(http.StatusBadRequest, "missing_idempotency_key", "Idempotency-Key is required")
++	}
++	if len(key) > 128 {
++		return "", domain.NewError(http.StatusBadRequest, "invalid_idempotency_key", "Idempotency-Key must be at most 128 characters")
++	}
++	return key, nil
++}
+diff --git a/internal/httpapi/holds.go b/internal/httpapi/holds.go
+index 582b8c5..0c56fa1 100644
+--- a/internal/httpapi/holds.go
++++ b/internal/httpapi/holds.go
+@@ -2,10 +2,53 @@ package httpapi
+ 
+ import (
+ 	"net/http"
++	"time"
+ 
+-	"ticketkit/internal/domain"
++	"ticketkit/internal/view"
+ )
+ 
+ func (s *API) handleHolds(w http.ResponseWriter, r *http.Request) {
+-	writeError(w, domain.NewError(http.StatusNotImplemented, "not_implemented", "hold idempotency is not implemented yet"))
++	cfg, ok := clientFromContext(r)
++	if !ok {
++		writeError(w, domainInternal("client context is missing"))
++		return
++	}
++	requestView, ok := viewFromContext(r)
++	if !ok {
++		writeError(w, domainInternal("version context is missing"))
++		return
++	}
++	if svcErr := applyCORS(w, r, cfg); svcErr != nil {
++		writeError(w, svcErr)
++		return
++	}
++	key, svcErr := idempotencyKey(r)
++	if svcErr != nil {
++		writeError(w, svcErr)
++		return
++	}
++	var request holdRequest
++	if svcErr := decodeJSON(w, r, &request); svcErr != nil {
++		writeError(w, svcErr)
++		return
++	}
++	eventID, zoneID, quantity, svcErr := request.validate()
++	if svcErr != nil {
++		writeError(w, svcErr)
++		return
++	}
++	hold, replayed, err := s.Holds.Create(
++		r.Context(), key, fingerprintHold(eventID, zoneID, quantity),
++		eventID, zoneID, quantity, cfg.ClientType, time.Now().UTC(),
++	)
++	if err != nil {
++		writeServiceError(w, err)
++		return
++	}
++	if replayed {
++		w.Header().Set("Idempotent-Replayed", "true")
++	}
++	w.Header().Set("Cache-Control", "no-store")
++	w.Header().Set("Location", "/api/v1/holds/"+hold.HoldCode)
++	writeJSON(w, http.StatusCreated, view.HoldMap(hold, requestView.Version))
+ }
+diff --git a/internal/httpapi/request.go b/internal/httpapi/request.go
+index e93cafa..3bf0608 100644
+--- a/internal/httpapi/request.go
++++ b/internal/httpapi/request.go
+@@ -7,20 +7,27 @@ import (
+ 	"ticketkit/internal/domain"
+ )
+ 
+-func parseLimit(r *http.Request, fallback int) (int, *domain.Error) {
++func parseListQuery(r *http.Request, cfg domain.ClientConfig) (int, string, *domain.Error) {
+ 	query := r.URL.Query()
+-	values, ok := query["limit"]
+-	if !ok {
+-		return fallback, nil
++	limit := cfg.PageSize
++	if values, ok := query["limit"]; ok {
++		if len(values) != 1 {
++			return 0, "", domain.InvalidQuery("limit must appear once")
++		}
++		parsed, err := strconv.Atoi(values[0])
++		if err != nil || parsed < 1 || parsed > 50 {
++			return 0, "", domain.InvalidQuery("limit must be an integer from 1 to 50")
++		}
++		limit = parsed
+ 	}
+-	if len(values) != 1 {
+-		return 0, domain.InvalidQuery("limit must appear once")
++	cursor := ""
++	if values, ok := query["cursor"]; ok {
++		if len(values) != 1 {
++			return 0, "", domain.InvalidCursor()
++		}
++		cursor = values[0]
+ 	}
+-	parsed, err := strconv.Atoi(values[0])
+-	if err != nil || parsed < 1 || parsed > 50 {
+-		return 0, domain.InvalidQuery("limit must be an integer from 1 to 50")
+-	}
+-	return parsed, nil
++	return limit, cursor, nil
+ }
+ 
+ func parsePathID(raw string) (int64, *domain.Error) {
+diff --git a/internal/httpapi/router.go b/internal/httpapi/router.go
+index 4a0e3b3..56994cb 100644
+--- a/internal/httpapi/router.go
++++ b/internal/httpapi/router.go
+@@ -17,9 +17,10 @@ func NewRouter(catalog *service.CatalogService, holds *service.HoldService, clie
+ 	api := &API{Catalog: catalog, Holds: holds, Clients: clients}
+ 	mux := http.NewServeMux()
+ 	mux.HandleFunc("GET /healthz", api.handleHealth)
+-	mux.HandleFunc("GET /api/v1/events", api.handleEvents)
+-	mux.HandleFunc("GET /api/v1/events/{id}/seat-zones", api.handleSeatZones)
+-	mux.HandleFunc("POST /api/v1/holds", api.handleHolds)
++	mux.HandleFunc("GET /api/v1/events", api.withClient(api.withVersion(api.handleEvents)))
++	mux.HandleFunc("GET /api/v1/events/{id}/seat-zones", api.withClient(api.withVersion(api.handleSeatZones)))
++	mux.HandleFunc("POST /api/v1/holds", api.withClient(api.withVersion(api.handleHolds)))
++	mux.HandleFunc("OPTIONS /api/v1/", api.handleOptions)
+ 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+ 		w.Header().Set("X-Content-Type-Options", "nosniff")
+ 		mux.ServeHTTP(w, r)
+diff --git a/internal/httpapi/seat_zones.go b/internal/httpapi/seat_zones.go
+index 3553140..ddab2c9 100644
+--- a/internal/httpapi/seat_zones.go
++++ b/internal/httpapi/seat_zones.go
+@@ -1,11 +1,59 @@
+ package httpapi
+ 
+ import (
++	"encoding/json"
+ 	"net/http"
+ 
+ 	"ticketkit/internal/domain"
+ )
+ 
+ func (s *API) handleSeatZones(w http.ResponseWriter, r *http.Request) {
+-	writeError(w, domain.NewError(http.StatusNotImplemented, "not_implemented", "seat-zone projection is not implemented yet"))
++	cfg, ok := clientFromContext(r)
++	if !ok {
++		writeError(w, domainInternal("client context is missing"))
++		return
++	}
++	requestView, ok := viewFromContext(r)
++	if !ok {
++		writeError(w, domainInternal("version context is missing"))
++		return
++	}
++	if svcErr := applyCORS(w, r, cfg); svcErr != nil {
++		writeError(w, svcErr)
++		return
++	}
++	eventID, svcErr := parsePathID(r.PathValue("id"))
++	if svcErr != nil {
++		writeError(w, svcErr)
++		return
++	}
++	limit, cursor, svcErr := parseListQuery(r, cfg)
++	if svcErr != nil {
++		writeError(w, svcErr)
++		return
++	}
++	page, err := s.Catalog.ListSeatZones(r.Context(), cfg, requestView, eventID, limit, cursor)
++	if err != nil {
++		writeServiceError(w, err)
++		return
++	}
++	response := map[string]any{
++		"items":       page.Items,
++		"next_cursor": page.NextCursor,
++		"limit":       page.Limit,
++		"total":       page.Total,
++		"event_id":    eventID,
++		"client":      requestView.Client,
++		"api_version": requestView.Version,
++	}
++	body, err := json.Marshal(response)
++	if err != nil {
++		writeError(w, domainInternal("could not encode the response"))
++		return
++	}
++	if cfg.MaxResponseBytes > 0 && len(body) > cfg.MaxResponseBytes {
++		writeError(w, domain.NewError(http.StatusRequestEntityTooLarge, "response_too_large", "response exceeds the client byte budget"))
++		return
++	}
++	writeCachedJSON(w, r, body, cfg)
+ }
+diff --git a/internal/httpapi/version_middleware.go b/internal/httpapi/version_middleware.go
+new file mode 100644
+index 0000000..bdfb5a1
+--- /dev/null
++++ b/internal/httpapi/version_middleware.go
+@@ -0,0 +1,26 @@
++package httpapi
++
++import (
++	"net/http"
++
++	"ticketkit/internal/view"
++)
++
++func (s *API) withVersion(next http.HandlerFunc) http.HandlerFunc {
++	return func(w http.ResponseWriter, r *http.Request) {
++		version, svcErr := view.NormalizeVersion(r.Header.Get("X-API-Version"))
++		if svcErr != nil {
++			writeError(w, svcErr)
++			return
++		}
++		cfg, ok := clientFromContext(r)
++		if !ok {
++			writeError(w, domainInternal("client context is missing"))
++			return
++		}
++		requestView := view.RequestView{Client: cfg.ClientType, Version: version}
++		w.Header().Set("X-API-Version", version)
++		r = withContextValue(r, requestViewKey, requestView)
++		next(w, r)
++	}
++}
+diff --git a/internal/service/catalog.go b/internal/service/catalog.go
+index d184c55..fe85ce0 100644
+--- a/internal/service/catalog.go
++++ b/internal/service/catalog.go
+@@ -4,7 +4,9 @@ import (
+ 	"context"
+ 
+ 	"ticketkit/internal/domain"
++	"ticketkit/internal/pagination"
+ 	"ticketkit/internal/store"
++	"ticketkit/internal/view"
+ )
+ 
+ type CatalogService struct {
+@@ -16,23 +18,79 @@ func NewCatalogService(events *store.EventStore, zones *store.SeatZoneStore) *Ca
+ 	return &CatalogService{Events: events, Zones: zones}
+ }
+ 
+-type Page struct {
+-	Events []domain.Event
+-	Limit  int
+-	Total  int64
++func decodeCursor(raw, kind string) (*pagination.Key, error) {
++	if raw == "" {
++		return nil, nil
++	}
++	key, err := pagination.Decode(raw)
++	if err != nil || key.Kind != kind {
++		return nil, domain.InvalidCursor()
++	}
++	return &key, nil
+ }
+ 
+-func (s *CatalogService) ListEvents(ctx context.Context, limit int) (Page, error) {
+-	if limit <= 0 || limit > 20 {
+-		limit = 20
++func (s *CatalogService) ListEvents(ctx context.Context, cfg domain.ClientConfig, requestView view.RequestView, requestedLimit int, rawCursor string) (Page, error) {
++	after, err := decodeCursor(rawCursor, "event")
++	if err != nil {
++		return Page{}, err
+ 	}
+-	items, err := s.Events.List(ctx, limit, nil)
++	limit := requestView.EffectiveLimit(requestedLimit, cfg)
++	raw, err := s.Events.List(ctx, limit+1, after)
+ 	if err != nil {
+ 		return Page{}, err
+ 	}
++	hasMore := len(raw) > limit
++	if len(raw) > limit {
++		raw = raw[:limit]
++	}
++	items := make([]map[string]any, 0, len(raw))
++	for _, event := range raw {
++		items = append(items, view.EventMap(event, requestView.Client, requestView.Version))
++	}
++	var next *string
++	if hasMore && len(raw) > 0 {
++		value := eventCursor(raw[len(raw)-1])
++		next = &value
++	}
+ 	total, err := s.Events.Count(ctx)
+ 	if err != nil {
+ 		return Page{}, err
+ 	}
+-	return Page{Events: items, Limit: limit, Total: total}, nil
++	return Page{Items: items, NextCursor: next, Limit: limit, Total: total}, nil
++}
++
++func (s *CatalogService) ListSeatZones(ctx context.Context, cfg domain.ClientConfig, requestView view.RequestView, eventID int64, requestedLimit int, rawCursor string) (Page, error) {
++	if _, err := s.Events.Get(ctx, eventID); err != nil {
++		return Page{}, err
++	}
++	after, err := decodeCursor(rawCursor, "zone")
++	if err != nil {
++		return Page{}, err
++	}
++	if after != nil && after.EventID != eventID {
++		return Page{}, domain.InvalidCursor()
++	}
++	limit := requestView.EffectiveLimit(requestedLimit, cfg)
++	raw, err := s.Zones.ListByEvent(ctx, eventID, limit+1, after)
++	if err != nil {
++		return Page{}, err
++	}
++	hasMore := len(raw) > limit
++	if len(raw) > limit {
++		raw = raw[:limit]
++	}
++	items := make([]map[string]any, 0, len(raw))
++	for _, zone := range raw {
++		items = append(items, view.SeatZoneMap(zone, requestView.Client, requestView.Version))
++	}
++	var next *string
++	if hasMore && len(raw) > 0 {
++		value := zoneCursor(raw[len(raw)-1])
++		next = &value
++	}
++	total, err := s.Zones.CountByEvent(ctx, eventID)
++	if err != nil {
++		return Page{}, err
++	}
++	return Page{Items: items, NextCursor: next, Limit: limit, Total: total, EventID: eventID}, nil
+ }
+diff --git a/internal/service/holds.go b/internal/service/holds.go
+index a337302..4572381 100644
+--- a/internal/service/holds.go
++++ b/internal/service/holds.go
+@@ -1,6 +1,12 @@
+ package service
+ 
+-import "ticketkit/internal/store"
++import (
++	"context"
++	"time"
++
++	"ticketkit/internal/domain"
++	"ticketkit/internal/store"
++)
+ 
+ type HoldService struct {
+ 	Holds *store.HoldStore
+@@ -9,3 +15,7 @@ type HoldService struct {
+ func NewHoldService(holds *store.HoldStore) *HoldService {
+ 	return &HoldService{Holds: holds}
+ }
++
++func (s *HoldService) Create(ctx context.Context, key, fingerprint string, eventID, zoneID, quantity int64, clientType string, now time.Time) (domain.Hold, bool, error) {
++	return s.Holds.Create(ctx, key, fingerprint, eventID, zoneID, quantity, clientType, now)
++}
+diff --git a/internal/service/projection.go b/internal/service/projection.go
+new file mode 100644
+index 0000000..f44a524
+--- /dev/null
++++ b/internal/service/projection.go
+@@ -0,0 +1,33 @@
++package service
++
++import (
++	"time"
++
++	"ticketkit/internal/domain"
++	"ticketkit/internal/pagination"
++)
++
++type Page struct {
++	Items      []map[string]any
++	NextCursor *string
++	Limit      int
++	Total      int64
++	EventID    int64
++}
++
++func eventCursor(event domain.Event) string {
++	return pagination.Encode(pagination.Key{
++		Kind: "event",
++		Sort: event.StartsAt.UTC().Format(time.RFC3339),
++		ID:   event.ID,
++	})
++}
++
++func zoneCursor(zone domain.SeatZone) string {
++	return pagination.Encode(pagination.Key{
++		Kind:    "zone",
++		Sort:    zone.Code,
++		ID:      zone.ID,
++		EventID: zone.EventID,
++	})
++}
+diff --git a/internal/view/client_view.go b/internal/view/client_view.go
+new file mode 100644
+index 0000000..47a5ae2
+--- /dev/null
++++ b/internal/view/client_view.go
+@@ -0,0 +1,48 @@
++package view
++
++import (
++	"net/http"
++	"strings"
++
++	"ticketkit/internal/domain"
++)
++
++func NormalizeClient(raw string) (string, *domain.Error) {
++	value := strings.ToLower(strings.TrimSpace(raw))
++	if value == "" {
++		return "desktop", nil
++	}
++	if value != "desktop" && value != "mobile" && value != "web" {
++		err := domain.NewError(http.StatusBadRequest, "invalid_client_type", "X-Client-Type must be desktop, mobile, or web")
++		err.Details = map[string]any{"supported": []string{"desktop", "mobile", "web"}}
++		return "", err
++	}
++	return value, nil
++}
++
++type RequestView struct {
++	Client  string
++	Version string
++}
++
++func (v RequestView) EffectiveLimit(requested int, cfg domain.ClientConfig) int {
++	if requested <= 0 || requested > cfg.PageSize {
++		return cfg.PageSize
++	}
++	return requested
++}
++
++func HoldMap(hold domain.Hold, version string) map[string]any {
++	return map[string]any{
++		"id":          hold.ID,
++		"hold_code":   hold.HoldCode,
++		"event_id":    hold.EventID,
++		"zone_id":     hold.ZoneID,
++		"quantity":    hold.Quantity,
++		"status":      hold.Status,
++		"remaining":   hold.RemainingAfter,
++		"client_type": hold.ClientType,
++		"created_at":  hold.CreatedAt.UTC().Format("2006-01-02T15:04:05Z07:00"),
++		"api_version": version,
++	}
++}
+diff --git a/internal/view/event_view.go b/internal/view/event_view.go
+new file mode 100644
+index 0000000..f16a650
+--- /dev/null
++++ b/internal/view/event_view.go
+@@ -0,0 +1,40 @@
++package view
++
++import (
++	"time"
++
++	"ticketkit/internal/domain"
++	"ticketkit/internal/util"
++)
++
++func EventMap(event domain.Event, client, version string) map[string]any {
++	base := map[string]any{
++		"id":              event.ID,
++		"code":            event.Code,
++		"name":            event.Name,
++		"venue":           event.Venue,
++		"starts_at":       event.StartsAt.UTC().Format(time.RFC3339),
++		"status":          event.Status,
++		"seat_zone_count": event.SeatZoneCount,
++		"available_seats": event.AvailableSeats,
++	}
++	if client == "mobile" {
++		if version == "v1" {
++			base["price_min"] = util.FormatCents(event.PriceMinMinor)
++		} else {
++			base["price_min_minor"] = event.PriceMinMinor
++			base["currency"] = event.Currency
++		}
++		return base
++	}
++	base["description"] = event.Description
++	if version == "v1" {
++		base["price_min"] = util.FormatCents(event.PriceMinMinor)
++		base["price_max"] = util.FormatCents(event.PriceMaxMinor)
++	} else {
++		base["price_min_minor"] = event.PriceMinMinor
++		base["price_max_minor"] = event.PriceMaxMinor
++		base["currency"] = event.Currency
++	}
++	return base
++}
+diff --git a/internal/view/seat_zone_view.go b/internal/view/seat_zone_view.go
+new file mode 100644
+index 0000000..ab5d3e1
+--- /dev/null
++++ b/internal/view/seat_zone_view.go
+@@ -0,0 +1,39 @@
++package view
++
++import (
++	"ticketkit/internal/domain"
++	"ticketkit/internal/util"
++)
++
++func SeatZoneMap(zone domain.SeatZone, client, version string) map[string]any {
++	base := map[string]any{
++		"id":        zone.ID,
++		"event_id":  zone.EventID,
++		"code":      zone.Code,
++		"section":   zone.Section,
++		"available": zone.Available,
++	}
++	if client == "mobile" {
++		if version == "v1" {
++			base["price"] = util.FormatCents(zone.PriceMinor)
++		} else {
++			base["price_minor"] = zone.PriceMinor
++			base["currency"] = zone.Currency
++		}
++		return base
++	}
++	base["row_label"] = zone.RowLabel
++	base["seat_from"] = zone.SeatFrom
++	base["seat_to"] = zone.SeatTo
++	base["total"] = zone.Total
++	if version == "v1" {
++		base["price"] = util.FormatCents(zone.PriceMinor)
++	} else {
++		base["price_minor"] = zone.PriceMinor
++		base["currency"] = zone.Currency
++	}
++	if client != "web" {
++		base["notes"] = zone.Notes
++	}
++	return base
++}
+diff --git a/internal/view/version.go b/internal/view/version.go
+new file mode 100644
+index 0000000..fa3b12b
+--- /dev/null
++++ b/internal/view/version.go
+@@ -0,0 +1,21 @@
++package view
++
++import (
++	"net/http"
++	"strings"
++
++	"ticketkit/internal/domain"
++)
++
++func NormalizeVersion(raw string) (string, *domain.Error) {
++	value := strings.ToLower(strings.TrimSpace(raw))
++	if value == "" {
++		return "v2", nil
++	}
++	if value != "v1" && value != "v2" {
++		err := domain.NewError(http.StatusBadRequest, "unsupported_api_version", "X-API-Version must be v1 or v2")
++		err.Details = map[string]any{"supported": []string{"v1", "v2"}}
++		return "", err
++	}
++	return value, nil
++}

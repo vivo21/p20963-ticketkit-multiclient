@@ -1,0 +1,126 @@
+# TicketKit 执行证据（EVIDENCE）
+
+## 1. 版本与环境
+
+```text
+go=go version go1.27.5 windows/amd64
+python=3.13.18 sqlite3=3.55.0 platform=Windows-11-10.0.26300-SP0
+```
+
+Go 依赖：`modernc.org/sqlite v1.64.0` 及 `vendor/modules.txt` 锁定的 transitives；初始 `multiclient/vendor/` 已提交，离线 `go build -mod=vendor`。
+
+## 2. 文件数量与固定数据
+
+```text
+multiclient source files = 28        # *.go + *.sql，不含 vendor
+solutions/reference source files = 38
+solutions/alternative source files = 39
+solutions/evasions/evade-1-full-dto source files = 38
+solutions/evasions/evade-2-ignore-if-none-match source files = 38
+solutions/evasions/evade-3-no-cors-preflight source files = 38
+verifier files = 7
+verifier cases = 26
+```
+
+种子命令（在 `multiclient/` 下）：
+
+```text
+go run -mod=vendor ./cmd/seed_multiclient --db data/ticketkit.seed.db --seed 20261228
+```
+
+原始输出：
+
+```text
+seeded events=30 seat_zones=12000 client_configs=3 seed=20261228
+```
+
+两次重新生成并与仓库种子库比对，三份 SQLite 文件的 SHA-256 完全一致：
+
+```text
+6ff75b2b370670ceaa530490934d43245070d5010751a5b906f199fd88680bc4
+```
+
+`evidence/seed-a.txt`、`evidence/seed-b.txt` 保留 seed 命令输出。`data/ticketkit.seed.db` 的 `events=30`、`seat_zones=12000`、`client_configs=3`、`holds=0` 由 `r01` 通过 sqlite3 独立读出。
+
+## 3. verifier 文件与用例分组
+
+`verifier/` 恰有 7 个文件：
+
+```text
+run.py
+harness.py
+cases_desktop.py       # d01–d05，5 例
+cases_mobile.py        # m01–m05，5 例
+cases_web.py           # w01–w05，5 例
+cases_version_cache.py # v01–v04、c01–c03，7 例
+cases_regression.py    # r01–r04，4 例
+```
+
+外部判分器只通过 HTTP、媒体/JSON 字节、SQLite 种子计数与独立启动的进程验证；不导入候选 Go 包。每次请求显式 `Connection: close`，每个用例以独立临时数据库和随机端口启动候选服务；`r01` 另外编译并运行 `cmd/seed_multiclient` 验证固定种子。
+
+## 4. 判分矩阵
+
+命令（包根目录；Python 3.13）：
+
+```text
+python3.13 verifier/run.py --candidate multiclient
+python3.13 verifier/run.py --candidate solutions/reference
+python3.13 verifier/run.py --candidate solutions/alternative
+python3.13 verifier/run.py --candidate solutions/evasions/evade-1-full-dto
+python3.13 verifier/run.py --candidate solutions/evasions/evade-2-ignore-if-none-match
+python3.13 verifier/run.py --candidate solutions/evasions/evade-3-no-cors-preflight
+```
+
+原始汇总：
+
+| 候选 | 原始摘要 | 失败集 |
+|---|---|---|
+| `multiclient` | `SUMMARY passed=2 failed=24 total_run=26` | d01–d05、m01–m05、w01–w05、v01–v04、c01–c03、r03、r04 |
+| `solutions/reference` | `SUMMARY passed=26 failed=0 total_run=26` | 无 |
+| `solutions/alternative` | `SUMMARY passed=26 failed=0 total_run=26` | 无 |
+| `evade-1-full-dto` | `SUMMARY passed=20 failed=6 total_run=26` | m01、m02、m04、m05、v03、r03 |
+| `evade-2-ignore-if-none-match` | `SUMMARY passed=25 failed=1 total_run=26` | c01 |
+| `evade-3-no-cors-preflight` | `SUMMARY passed=24 failed=2 total_run=26` | w02、w03 |
+
+每一项候选的完整逐例 `RUN/PASS/FAIL`、traceback、JSON 结果在 `evidence/verifier/<name>.log` 与 `.json`。`reference.log` 中 26 个 `PASS` 覆盖：
+
+- 桌面端全字段事件/座位区、30/400 游标完整滚动与错误路径（d01–d05）；
+- 手机端摘要字段、4096 字节预算、三端游标 ID/游标一致与全页预算（m01–m05）；
+- Web CORS、GET/POST 预检、非法 Origin、Web hold（w01–w05）；
+- v1/v2 事件与座位区结构、价格字符串一致、未知版本（v01–v04）；
+- Web ETag 304/弱比较、客户端/版本隔离、hold 后失效（c01–c03）；
+- 健康与种子计数、基础列表、v1 旧客户端、弱网同键重试与多端并发不超卖（r01–r04）。
+
+## 5. 基线 24/26 失败、参考补丁与等价验证
+
+- 初始 `multiclient`：28 个 Go/SQL 源文件，`go test -mod=vendor ./...` 退出 0（无内置 `_test.go`；输出 `[no test files]`），外部 verifier 仅通过 `r01/r02`，24 例失败，见 `BASELINE.md`。
+- `solution/fix.patch`：在 `multiclient` 根目录、禁用 CRLF 转换时 `git apply` 退出 0；应用后 38 个参考源文件与 `solutions/reference` 逐文件 SHA-256 一致。验证记录在任务工作台 `ticket-patch-check3`；`fix.patch` 不包含 `vendor/`，由同一 vendor 离线构建。
+- 参考解 `go test -mod=vendor ./...`（补丁应用后的完整树）退出 0；第二实现（39 源文件，新增 `response_view_middleware.go`）离线构建与 26 例通过。
+- 第二实现不是复制参考逻辑：handler 始终输出完整 desktop v2 表示，`withResponseView` 在响应缓冲层按客户端/版本裁剪 JSON、重算 ETag、处理 304，并在构造响应字节后检查手机 4096 字节预算；参考解在 service/view 层生成视图、handler 层按最终字节计算 ETag。
+
+## 6. 运行命令与启动证据
+
+在初始 `multiclient/`：
+
+```text
+go test -mod=vendor ./...
+go run -mod=vendor ./cmd/seed_multiclient --db data/ticketkit.seed.db --seed 20261228
+go run -mod=vendor ./cmd/server --port 18263 --db data/ticketkit.seed.db
+```
+
+`go run` 服务启动后 `/healthz` 实测：
+
+```text
+health=200 {"service":"ticketkit","status":"ok"}
+```
+
+`./run.sh --filter r01`（Git Bash，`PYTHON_BIN` 指向 Python 3.13.18）实测：
+
+```text
+PASS r01_health_and_seed_counts
+SUMMARY passed=1 failed=0 total_run=1
+```
+
+## 7. 仓库、克隆与清单（最终交接补齐）
+
+审查分支只推 `review-p20963`，不推 main；做题者仓库只推 `workspace` 单提交 `458c9e165b838ea5fe9cd34a494bd047ca06bd54`。最终匿名克隆、`MANIFEST.sha256` 逐文件校验与完整 git HEAD 由工作台 `selfcheck.md` / `delivery.json` 记录；`evidence/verifier/clone-*.log` 收录本包克隆后的复跑结果。

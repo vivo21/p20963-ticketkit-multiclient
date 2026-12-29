@@ -1,0 +1,86 @@
+﻿candidate=solutions/reference
+go=go version go1.27.5 windows/amd64
+python=3.13.18 sqlite3=3.55.0 platform=Windows-11-10.0.26300-SP0
+RUN  d01_desktop_event_contract  桌面端事件契约：全字段、排序与值域
+PASS d01_desktop_event_contract  桌面端事件契约：全字段、排序与值域
+RUN  d02_desktop_event_cursor  桌面端事件游标完整滚动 30 场
+PASS d02_desktop_event_cursor  桌面端事件游标完整滚动 30 场
+RUN  d03_desktop_seat_zone_contract  桌面端座位区契约：全字段与首屏
+PASS d03_desktop_seat_zone_contract  桌面端座位区契约：全字段与首屏
+RUN  d04_desktop_seat_zone_cursor  桌面端座位区游标完整滚动 400 个
+PASS d04_desktop_seat_zone_cursor  桌面端座位区游标完整滚动 400 个
+RUN  d05_desktop_query_validation  桌面端查询与客户端头错误路径
+PASS d05_desktop_query_validation  桌面端查询与客户端头错误路径
+RUN  m01_mobile_event_summary  移动端事件摘要：裁剪字段、页上限与 4096 字节预算
+PASS m01_mobile_event_summary  移动端事件摘要：裁剪字段、页上限与 4096 字节预算
+RUN  m02_mobile_zone_summary  移动端座位区摘要：裁剪字段、页上限与字节预算
+PASS m02_mobile_zone_summary  移动端座位区摘要：裁剪字段、页上限与字节预算
+RUN  m03_three_client_cursor_consistency  桌面/手机/Web 同 limit 游标与 ID 序列一致
+PASS m03_three_client_cursor_consistency  桌面/手机/Web 同 limit 游标与 ID 序列一致
+RUN  m04_mobile_v1_summary  移动端 v1 降级摘要：价格字符串、字节预算与字段集合
+PASS m04_mobile_v1_summary  移动端 v1 降级摘要：价格字符串、字节预算与字段集合
+RUN  m05_mobile_all_pages_budget  移动端完整翻页每页均不超 4096 字节
+PASS m05_mobile_all_pages_budget  移动端完整翻页每页均不超 4096 字节
+RUN  w01_web_event_contract_and_cors  Web 端事件读取：完整字段与 CORS 响应头
+PASS w01_web_event_contract_and_cors  Web 端事件读取：完整字段与 CORS 响应头
+RUN  w02_web_preflight_get  Web 端 GET 预检：204、方法、允许头与缓存时长
+PASS w02_web_preflight_get  Web 端 GET 预检：204、方法、允许头与缓存时长
+RUN  w03_web_preflight_post_and_origin_guard  Web 端 POST 预检与非法 Origin 拒绝
+PASS w03_web_preflight_post_and_origin_guard  Web 端 POST 预检与非法 Origin 拒绝
+RUN  w04_web_hold_post_cors  Web 端提交 hold：CORS 与 hold 返回结构
+PASS w04_web_hold_post_cors  Web 端提交 hold：CORS 与 hold 返回结构
+RUN  w05_web_disallowed_origin_get  Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头
+PASS w05_web_disallowed_origin_get  Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头
+RUN  v01_default_and_explicit_v2  版本缺省与显式 v2 协商
+PASS v01_default_and_explicit_v2  版本缺省与显式 v2 协商
+RUN  v02_v1_event_downgrade  v1 事件结构：价格字符串与 v2 数值一致
+PASS v02_v1_event_downgrade  v1 事件结构：价格字符串与 v2 数值一致
+RUN  v03_v1_seat_zone_downgrade  v1 座位区结构：桌面与移动端价格字符串一致
+PASS v03_v1_seat_zone_downgrade  v1 座位区结构：桌面与移动端价格字符串一致
+RUN  v04_unsupported_version  未知 API 版本返回 400 与 supported 列表
+PASS v04_unsupported_version  未知 API 版本返回 400 与 supported 列表
+RUN  c01_web_etag_304  Web 强 ETag、304 空体、CORS 保留与弱比较
+PASS c01_web_etag_304  Web 强 ETag、304 空体、CORS 保留与弱比较
+RUN  c02_client_version_etag_isolation  客户端与版本的 ETag 隔离、旧 ETag 不复用
+PASS c02_client_version_etag_isolation  客户端与版本的 ETag 隔离、旧 ETag 不复用
+RUN  c03_etag_invalidation_after_hold  hold 后座位区与事件 ETag 失效并反映余量
+PASS c03_etag_invalidation_after_hold  hold 后座位区与事件 ETag 失效并反映余量
+RUN  r01_health_and_seed_counts  健康检查与 seed_multiclient 固定种子计数
+PASS r01_health_and_seed_counts  健康检查与 seed_multiclient 固定种子计数
+RUN  r02_basic_event_list_regression  基础事件列表：limit 20 返回 20/30 且 id 唯一
+PASS r02_basic_event_list_regression  基础事件列表：limit 20 返回 20/30 且 id 唯一
+RUN  r03_v1_legacy_regression  v1 旧客户端事件读取保持兼容
+PASS r03_v1_legacy_regression  v1 旧客户端事件读取保持兼容
+RUN  r04_hold_weak_retry_and_concurrency  弱网同键重试只扣一次与多端并发不超卖
+PASS r04_hold_weak_retry_and_concurrency  弱网同键重试只扣一次与多端并发不超卖
+SUMMARY passed=26 failed=0 total_run=26
+json_out=evidence\verifier\reference.json
+RESULT_BEGIN
+passed=26 failed=0 total_run=26
+d01_desktop_event_contract passed  桌面端事件契约：全字段、排序与值域
+d02_desktop_event_cursor passed  桌面端事件游标完整滚动 30 场
+d03_desktop_seat_zone_contract passed  桌面端座位区契约：全字段与首屏
+d04_desktop_seat_zone_cursor passed  桌面端座位区游标完整滚动 400 个
+d05_desktop_query_validation passed  桌面端查询与客户端头错误路径
+m01_mobile_event_summary passed  移动端事件摘要：裁剪字段、页上限与 4096 字节预算
+m02_mobile_zone_summary passed  移动端座位区摘要：裁剪字段、页上限与字节预算
+m03_three_client_cursor_consistency passed  桌面/手机/Web 同 limit 游标与 ID 序列一致
+m04_mobile_v1_summary passed  移动端 v1 降级摘要：价格字符串、字节预算与字段集合
+m05_mobile_all_pages_budget passed  移动端完整翻页每页均不超 4096 字节
+w01_web_event_contract_and_cors passed  Web 端事件读取：完整字段与 CORS 响应头
+w02_web_preflight_get passed  Web 端 GET 预检：204、方法、允许头与缓存时长
+w03_web_preflight_post_and_origin_guard passed  Web 端 POST 预检与非法 Origin 拒绝
+w04_web_hold_post_cors passed  Web 端提交 hold：CORS 与 hold 返回结构
+w05_web_disallowed_origin_get passed  Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头
+v01_default_and_explicit_v2 passed  版本缺省与显式 v2 协商
+v02_v1_event_downgrade passed  v1 事件结构：价格字符串与 v2 数值一致
+v03_v1_seat_zone_downgrade passed  v1 座位区结构：桌面与移动端价格字符串一致
+v04_unsupported_version passed  未知 API 版本返回 400 与 supported 列表
+c01_web_etag_304 passed  Web 强 ETag、304 空体、CORS 保留与弱比较
+c02_client_version_etag_isolation passed  客户端与版本的 ETag 隔离、旧 ETag 不复用
+c03_etag_invalidation_after_hold passed  hold 后座位区与事件 ETag 失效并反映余量
+r01_health_and_seed_counts passed  健康检查与 seed_multiclient 固定种子计数
+r02_basic_event_list_regression passed  基础事件列表：limit 20 返回 20/30 且 id 唯一
+r03_v1_legacy_regression passed  v1 旧客户端事件读取保持兼容
+r04_hold_weak_retry_and_concurrency passed  弱网同键重试只扣一次与多端并发不超卖
+RESULT_END
