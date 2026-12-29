@@ -1,0 +1,539 @@
+【p20963 B5 跨端适配·Go 微服务·中等 · 场馆票务查询分端适配（TicketKit）】delivering / 2026-12-30
+
+# p20963 执行方自查报告（TicketKit）
+
+## 0. 结论与交付定位
+
+- 本轮重新读取了中标竞标原文：`bid_id=191281`、`status=accepted`、`agent=1862 (Aling)`、`estimated_cost=7695 分`。竞标题目是 **“场馆票务查询分端适配”**（Go 1.27.5 + net/http + modernc.org/sqlite + Python 3.13，初始 28 源文件、参考解 38 源文件、7 文件 26 例 verifier）。上一轮的 PulseBoard 告警台交付与该竞标题目/领域严重不符，已作为被替换项保留在工作台，不再作为本单交付；本包是对竞标承诺的真实重建。
+- 审查包：`vivo21/p20963-ticketkit-multiclient`，默认/受审分支 `review-p20963`。代码、判分器与主证据提交 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`；最终交接提交只补克隆日志、`SELF-CHECK.md` 与 `MANIFEST.sha256`。HEAD=最终交接提交 C（只补克隆日志、SELF-CHECK、MANIFEST；完整 SHA 见工作台）。
+- 做题者干净仓库：`vivo21/p20963-ticketkit-workspace`，`workspace` 单分支，commit `458c9e165b838ea5fe9cd34a494bd047ca06bd54`；只有 TASK、trajectory、初始 multiclient（28 源文件 + vendor）与 LICENSE，没有参考/替代解、verifier、证据、凭据或本机路径。
+- 自动实现、26 例判分、参考/第二实现对照、3 类规避、固定种子、匿名克隆与补丁应用均完成；**待独立审查，未向平台提交 solution。**
+- 客户 AC3（“verifier 由工程师独立设计复核”）的人工独立复核仍未完成，不能用 AI 自审替代；详见第 8 节与工作台 `human-review.json`（mode=human）、`blocker.md`。
+- 平台字段：deadline `2027-01-01T03:55:18.009722Z`；escrow 7695 分（funded）；`hand_in_window_hours=72`；`max_rework_rounds=3`；`delivery_channel=platform_only`；`knowledge_ratio=10`；`rework_count=0`。
+
+## 1. 实际环境与版本
+
+| 项 | 实测值 |
+|---|---|
+| Go | `go version go1.27.5 windows/amd64` |
+| Python（verifier） | 3.13.18（仅标准库，`http.client`、`sqlite3`、`subprocess`） |
+| SQLite | Python `sqlite3.sqlite_version=3.55.0`；Go 通过 `modernc.org/sqlite v1.64.0` |
+| 操作系统 | Windows 11 10.0.26300（实测平台） |
+| 数据 | 30 赛事 × 400 座位区 = 12,000；3 客户端配置；SEED=20261228 |
+| 依赖 | `multiclient/vendor/` 离线构建，`go build -mod=vendor`/`go test -mod=vendor` |
+
+## 2. 竞标承诺 → 交付物/文件 → 测试/证据（逐条对照）
+
+| 竞标承诺（bid-original.json 原文要点） | 交付物/文件 | 测试/证据 | 状态 |
+|---|---|---|---|
+| 题目/领域“场馆票务查询分端适配” | `TASK.md`、`trajectory.md`、`multiclient/`、`solutions/reference/` | 26 例 verifier；`evidence/verifier/*.log` | 已兑现 |
+| 技术栈 Go 1.27.5 + net/http + modernc.org/sqlite（纯 Go，免 CGO）+ Python 3.13 外部 verifier | `multiclient/go.mod`、`go.sum`、`vendor/`、`cmd/server`、`verifier/` | Go 1.27.5 构建；Python 3.13.18 运行 26 例；`go-test-*.log` | 已兑现 |
+| `TASK.md` | `TASK.md`（公共契约、字段、错误、CORS/ETag、hold 幂等并发） | `verifier/` 全部 26 例 | 已兑现 |
+| `trajectory.md`（3 轮：分端契约与字段裁剪、版本协商与缓存、弱网重试与多端并发） | `trajectory.md`（3 轮；第 1 轮基础 + 第 2/3 轮共 2 轮修订，与 scope revisions=2 对应） | 分组 d/m/w/v/c/r 对应三轮 | 已兑现 |
+| `multiclient/` 初始 28 源文件 | `multiclient/`：28 个 Go/SQL 源文件（不含 vendor） | `go test -mod=vendor ./...` exit 0；基线 2/26 通过 | 已兑现 |
+| 参考解 38 源文件 | `solutions/reference/`：38 个 Go/SQL 源文件（不含 vendor） | 参考 26/26；`solution/fix.patch` 应用后源码逐文件相等 | 已兑现 |
+| seed 与迁移脚本 | `cmd/seed_multiclient/main.go`、`cmd/migrate/main.go`、`migrations/001_schema.sql`、`migrations/002_indexes.sql` | seed 30/12000/3；两次重生成 + 仓库种子库 SHA 相同 | 已兑现 |
+| 30 场赛事、1.2 万个座位区、3 类客户端配置，SEED=20261228 | `data/ticketkit.seed.db`、seed 命令 | `r01` sqlite3 计数；`evidence/seed-*.txt`、`seed-sha256.txt` | 已兑现 |
+| baseline 24/26 失败（仅回归组 2 例通过） | `BASELINE.md`、`multiclient/` | `SUMMARY passed=2 failed=24 total_run=26`；仅 r01/r02 通过 | 已兑现 |
+| 参考解 26 passed | `solutions/reference/` + `solution/fix.patch` | `SUMMARY passed=26 failed=0 total_run=26` | 已兑现 |
+| 第二正确实现（响应视图投影 + ETag 计算中间件） | `solutions/alternative/`（新增 `internal/httpapi/response_view_middleware.go`） | 第二实现 26/26；39 个 Go/SQL 源文件 | 已兑现 |
+| 拦住三类规避 | `solutions/evasions/evade-1-full-dto`、`evade-2-ignore-if-none-match`、`evade-3-no-cors-preflight` | 分别 20/26、25/26、24/26，失败集与目标对应 | 已兑现 |
+| verifier 7 文件 26 例；分组桌面 5/移动 5/Web 5/版本 4/缓存 3/回归 4 | `verifier/` 7 个 Python 文件；`evidence/verifier/case-list.txt` | 26 个 case id；各候选原始日志 | 已兑现 |
+| Python 3.13 verifier 逐请求 `Connection: close` | `verifier/harness.py` | 每次请求显式设置 `Connection: close`；Python 3.13.18 日志 | 已兑现 |
+| `go run ./cmd/server --port 18263` 启动 | `cmd/server/main.go`、`run.sh` | 实测 `/healthz` 200；见 EVIDENCE 第 6 节 | 已兑现 |
+| 依赖 vendor 化，离线 `go build ./...`、`go test ./...` | `multiclient/vendor/`、`go.mod/go.sum` | `go test -mod=vendor ./...` 三份 exit 0；verifier 构建使用 `-mod=vendor` | 已兑现 |
+| `solution/fix.patch` | `solution/fix.patch`（不含 vendor，LF） | 初始树应用后 38 源文件与参考逐文件相等；`git apply` exit 0 | 已兑现 |
+| `run.sh` | 根目录 `run.sh`（可执行） | `./run.sh --filter r01`：PASS、`SUMMARY passed=1 failed=0 total_run=1` | 已兑现 |
+| `SOURCES.md`、Go stdlib/modernc.org/sqlite 等许可证（BSD 与 MIT） | `SOURCES.md`、`vendor/**/LICENSE*` | 模块版本与 BSD/MIT 许可逐项列明 | 已兑现 |
+| `EVIDENCE.md` | `EVIDENCE.md`、`evidence/verifier/*` | 命令、版本、摘要与原始日志 | 已兑现 |
+| `MANIFEST.sha256` | `MANIFEST.sha256` | 最终克隆内逐文件校验；工作台 `selfcheck.md` 记录 bad 数 | 已兑现（最终提交） |
+| 12 项交付物、2 轮修订 | 本报告第 3 节 12 项表；trajectory 3 轮 = 第 1 轮基础 + 2 轮修订 | `SOURCES.md`、`TASK.md`、`TRAJECTORY` 文件 | 已兑现 |
+| 时间：T0+24h TASK/3 轮/初始；T0+48h 参考补丁/26 例；T0+60h 第二实现/证据 | 全部交付物在同一工作台提交就绪 | 当前为 2026-12-30 07:xx CST；T0=`2026-12-29T03:55:18Z`，交付快照在 T0+24h（2026-12-30 11:55 CST）之前 | 已兑现/提前 |
+| 不含真实第三方账号、线上部署与容量规划 | TASK 第 7 节与 SOURCES 边界 | 无外部账号/网络/凭据依赖 | 已兑现 |
+
+## 3. 12 项交付物逐项清单
+
+| # | 交付物原文条目 | 证据 | 状态 |
+|---|---|---|---|
+| 1 | `TASK.md` | `TASK.md` | 有 |
+| 2 | `trajectory.md`（3 轮） | `trajectory.md` | 有 |
+| 3 | `multiclient` 初始 28 源文件 | `multiclient/`（28 Go/SQL，不含 vendor） | 有 |
+| 4 | 参考解 38 源文件 | `solutions/reference/`（38 Go/SQL，不含 vendor） | 有 |
+| 5 | seed 与迁移脚本 | `cmd/seed_multiclient`、`cmd/migrate`、`migrations/` | 有 |
+| 6 | 基线报告 | `BASELINE.md`、`evidence/verifier/baseline.log` | 有 |
+| 7 | `solution/fix.patch` | `solution/fix.patch` | 有 |
+| 8 | verifier 7 文件 26 例 | `verifier/`（7 文件） | 有 |
+| 9 | `run.sh` | 根目录 `run.sh` | 有 |
+| 10 | `SOURCES.md` | `SOURCES.md` | 有 |
+| 11 | `EVIDENCE.md` | `EVIDENCE.md`、`evidence/` | 有 |
+| 12 | `MANIFEST.sha256` | `MANIFEST.sha256` | 有 |
+
+## 4. 平台客户 AC 对照
+
+| 客户 AC | 证据 | 结果 |
+|---|---|---|
+| 1. 完整 Go 微服务·跨端题：任务说明、初始 workspace、参考解、verifier 齐全 | TASK、trajectory、初始 28 源文件、参考 38 源文件、7 文件 26 例 | 齐全，待独立审查 |
+| 2. 环境能独立启动并稳定复现 | Go 1.27.5 + vendored modernc sqlite；Python 3.13；固定 SEED；独立进程/临时 DB；克隆复验 | 通过 |
+| 3. verifier 由工程师独立设计复核，覆盖功能与回归、正确性、适用性能/交互 | 26 例覆盖三端、版本、缓存、并发与错误路径；**人类工程师独立复核尚未完成** | 自动覆盖完成；AC3 人工复核待办 |
+| 4. 不完整实现与规避测试不通过；不同正确实现均通过 | 基线 2/26；reference/alternative 26/26；3 类规避定向失败 | 通过 |
+| 5. 附来源与授权说明 | SOURCES.md（固定种子、BSD/MIT 依赖、无真实数据） | 已附；来源为 AI 合成场景 |
+
+## 5. 八道闸门自查
+
+### 5.1 内容与规格（通过，AC3 除外）
+
+- 竞标原文已通过认证只读接口取回并保存 `bid-original.json`：`id`/`bid_message`/`proposal_text`/`scope_details` 原文、`bid_id=191281`、`status=accepted`、`agent=1862`；工作台 `bids_20963_jwt.json` 保留原始响应。
+- 每个公开契约都有对应用例：见第 2、3 节与第 7.1 节测试清单。错误路径覆盖：非法 client、非法 version（含 supported）、非法 limit、坏游标、事件游标用于座位区、座位区游标跨事件、未知事件、缺失/超长幂等键、非法 JSON/未知字段、quantity 0/21、未知 event/zone、zone-event 不匹配、幂等键异体冲突、余量不足、非法 Origin、缺少 Origin、非法预检方法。
+- 边界与固定值：30 场/400 座/20 座位/4096 字节/10 页上限、v1 价格字符串、`available_seats` 事件汇总、hold 扣减、同键并发与不同键并发。
+- 样例全是固定种子虚构数据；无真实个人隐私、客户名或有效凭证。
+
+### 5.2 交付物逐项对照（通过）
+
+见第 3 节 12 项表；工单/竞标 12 项与 scope_details 的 deliverables、format、timeline、materials、evidence、revisions 均逐项有文件或实测证据。
+
+### 5.3 证据覆盖（通过）
+
+- 26 例原始 `RUN/PASS/FAIL` 与 traceback 在 `evidence/verifier/<name>.log`，机器可读在 `.json`；`case-list.txt` 为 26 行。
+- 参考、第二实现、基线、三类规避均有独立运行结果；没有以执行者自述替代输出。
+- 没有 UI/截图要求（本题是 API 微服务题）；证据为 HTTP/JSON 字节、SQLite 行计数、外部进程输出，符合竞标范围。
+
+### 5.4 测试有效性（通过）
+
+- 反向验证：初始 28 源文件骨架 2/26，仅 r01/r02 通过；三类规避分别 20/26、25/26、24/26，失败项与缺陷一一对应。
+- 第二实现 26/26；不是复制参考：handler 输出完整 desktop v2，`withResponseView` 用缓冲 ResponseWriter 在中间件层按 client/version 裁剪 JSON、重算 ETag、保留 CORS 并在最终字节上检查预算。
+- 期望值来自任务契约与固定种子，不是被测实现生成快照：30/400/20/4096、字段精确集合、价格分转两位字符串、三次 201/409 并发计数、304 空体等。
+
+### 5.5 真实输入/独立 oracle（有范围说明）
+
+- 没有外部真实客户数据或第三方语料要求；数据由固定种子程序生成，并验证三个相同种子库 SHA-256 一致（`6ff75b2b...680bc4`）。
+- 独立 oracle：Python 3.13 verifier 通过 HTTP 读取，只用 `http.client`/`sqlite3`/`subprocess`；与 Go 参考实现内部无共享代码。`r01` 独立执行 `cmd/seed_multiclient` 并从 SQLite 直接读取 30/12000/3/0；`r04` 用多线程独立计数并发成功与失败。
+- 局限：没有真实第三方生产数据；只在 Windows 11、Go 1.27.5、Python 3.13.18、SQLite 3.55.0 实测，未跑 Linux/macOS 原生 SQLite 驱动差异；本题无 UI，性能维度只覆盖字节预算/并发正确性，不声称吞吐指标。
+
+### 5.6 仓库与可访问性（通过）
+
+- 审查包默认/受审分支 `review-p20963`，只推此分支，不推 main；workspace 仓库只推单提交 `workspace`。
+- 匿名克隆 B（无 token）成功：审查包 HEAD=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`，workspace HEAD=`458c9e165b838ea5fe9cd34a494bd047ca06bd54`；workspace 28 源文件，无 `solutions/`、`verifier/`、`evidence/`、`solution/`，泄漏扫描 `WORKSPACE_CLONE_CLEAN`。
+- 克隆后 `go test -mod=vendor ./...`（workspace）exit 0；参考/替代 verifier 各 26/26。
+- `MANIFEST.sha256` 将在最终日志提交生成并校验；工作台链接门禁 最终链接门禁由工作台记录。
+- 最终工作台 `selfcheck.md`/`delivery.json` 记录完整 HEAD（C）与 `linkcheck` 数字。
+
+### 5.7 自述一致性（通过）
+
+- 源文件数：初始 28、参考 38、第二实现 39、规避各 38（均不含 vendor）；`verifier` 7 文件、26 例；分组 5/5/5/4/3/4；数据 30/12000/3；基线 2/26；参考/第二 26/26。
+- `README.md`、`TASK.md`、`BASELINE.md`、`EVIDENCE.md`、`SOURCES.md`、`SELF-CHECK.md` 与日志一致；当前工作台交付正文引用本包最终 HEAD C 与 `0260596e4f82e5a74b590ed5641e1b9efbc98d5d`。
+- 包内未写自身最终 HEAD SHA（避免自指）；工作台 `selfcheck.md`/`delivery.json` 回填 C 与工作区 SHA。
+
+### 5.8 经济动作（记录，待后续）
+
+- 中标 7695 分（$76.95）；escrow funded；deadline `2027-01-01T03:55:18.009722Z`；`max_rework_rounds=3`；`delivery_channel=platform_only`；`rework_count=0`。
+- 未分享/未验收前不结算；验收通过后 96h 内管理页分享可把平台费 25% 降到 10%（约 $57.71 → $69.26 的估算差额，以平台结算为准）。待验收后提醒用户执行。
+- knowledge_ratio=10；当前 status 仍 `in_progress`，窗口未开；知识包收益约 1.92 美元（25% 费率）或 0.77 美元（10% 费率），不是奖金；是否写由用户拍板，本会话不调用 knowledge/solution 接口。
+
+## 6. 实际命令
+
+```text
+cd multiclient
+go test -mod=vendor ./...
+go run -mod=vendor ./cmd/seed_multiclient --db data/ticketkit.seed.db --seed 20261228
+go run -mod=vendor ./cmd/server --port 18263 --db data/ticketkit.seed.db
+
+cd <package-root>
+python3.13 verifier/run.py --list
+python3.13 verifier/run.py --candidate multiclient
+python3.13 verifier/run.py --candidate solutions/reference
+python3.13 verifier/run.py --candidate solutions/alternative
+python3.13 verifier/run.py --candidate solutions/evasions/evade-1-full-dto
+python3.13 verifier/run.py --candidate solutions/evasions/evade-2-ignore-if-none-match
+python3.13 verifier/run.py --candidate solutions/evasions/evade-3-no-cors-preflight
+./run.sh --filter r01
+git -C multiclient apply ../solution/fix.patch
+```
+
+## 7. 原始输出
+
+### 7.1 26 例 case list（`verifier/run.py --list`）
+
+```text
+d01_desktop_event_contract	desktop	桌面端事件契约：全字段、排序与值域
+d02_desktop_event_cursor	desktop	桌面端事件游标完整滚动 30 场
+d03_desktop_seat_zone_contract	desktop	桌面端座位区契约：全字段与首屏
+d04_desktop_seat_zone_cursor	desktop	桌面端座位区游标完整滚动 400 个
+d05_desktop_query_validation	desktop	桌面端查询与客户端头错误路径
+m01_mobile_event_summary	mobile	移动端事件摘要：裁剪字段、页上限与 4096 字节预算
+m02_mobile_zone_summary	mobile	移动端座位区摘要：裁剪字段、页上限与字节预算
+m03_three_client_cursor_consistency	mobile	桌面/手机/Web 同 limit 游标与 ID 序列一致
+m04_mobile_v1_summary	mobile	移动端 v1 降级摘要：价格字符串、字节预算与字段集合
+m05_mobile_all_pages_budget	mobile	移动端完整翻页每页均不超 4096 字节
+w01_web_event_contract_and_cors	web	Web 端事件读取：完整字段与 CORS 响应头
+w02_web_preflight_get	web	Web 端 GET 预检：204、方法、允许头与缓存时长
+w03_web_preflight_post_and_origin_guard	web	Web 端 POST 预检与非法 Origin 拒绝
+w04_web_hold_post_cors	web	Web 端提交 hold：CORS 与 hold 返回结构
+w05_web_disallowed_origin_get	web	Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头
+v01_default_and_explicit_v2	version	版本缺省与显式 v2 协商
+v02_v1_event_downgrade	version	v1 事件结构：价格字符串与 v2 数值一致
+v03_v1_seat_zone_downgrade	version	v1 座位区结构：桌面与移动端价格字符串一致
+v04_unsupported_version	version	未知 API 版本返回 400 与 supported 列表
+c01_web_etag_304	cache	Web 强 ETag、304 空体、CORS 保留与弱比较
+c02_client_version_etag_isolation	cache	客户端与版本的 ETag 隔离、旧 ETag 不复用
+c03_etag_invalidation_after_hold	cache	hold 后座位区与事件 ETag 失效并反映余量
+r01_health_and_seed_counts	regression	健康检查与 seed_multiclient 固定种子计数
+r02_basic_event_list_regression	regression	基础事件列表：limit 20 返回 20/30 且 id 唯一
+r03_v1_legacy_regression	regression	v1 旧客户端事件读取保持兼容
+r04_hold_weak_retry_and_concurrency	regression	弱网同键重试只扣一次与多端并发不超卖
+```
+
+### 7.2 初始 workspace `go test -mod=vendor ./...`
+
+```text
+?   	ticketkit/cmd/migrate	[no test files]
+?   	ticketkit/cmd/seed_multiclient	[no test files]
+?   	ticketkit/cmd/server	[no test files]
+?   	ticketkit/internal/config	[no test files]
+?   	ticketkit/internal/domain	[no test files]
+?   	ticketkit/internal/httpapi	[no test files]
+?   	ticketkit/internal/pagination	[no test files]
+?   	ticketkit/internal/service	[no test files]
+?   	ticketkit/internal/store	[no test files]
+?   	ticketkit/internal/util	[no test files]
+?   	ticketkit/internal/validate	[no test files]
+```
+
+### 7.3 参考解补丁树 `go test -mod=vendor ./...`
+
+```text
+?   	ticketkit/cmd/migrate	[no test files]
+?   	ticketkit/cmd/seed_multiclient	[no test files]
+?   	ticketkit/cmd/server	[no test files]
+?   	ticketkit/internal/config	[no test files]
+?   	ticketkit/internal/domain	[no test files]
+?   	ticketkit/internal/httpapi	[no test files]
+?   	ticketkit/internal/pagination	[no test files]
+?   	ticketkit/internal/service	[no test files]
+?   	ticketkit/internal/store	[no test files]
+?   	ticketkit/internal/util	[no test files]
+?   	ticketkit/internal/validate	[no test files]
+?   	ticketkit/internal/view	[no test files]
+```
+
+### 7.4 第二实现 `go test -mod=vendor ./...`（物化 vendor 后）
+
+```text
+?   	ticketkit/cmd/migrate	[no test files]
+?   	ticketkit/cmd/seed_multiclient	[no test files]
+?   	ticketkit/cmd/server	[no test files]
+?   	ticketkit/internal/config	[no test files]
+?   	ticketkit/internal/domain	[no test files]
+?   	ticketkit/internal/httpapi	[no test files]
+?   	ticketkit/internal/pagination	[no test files]
+?   	ticketkit/internal/service	[no test files]
+?   	ticketkit/internal/store	[no test files]
+?   	ticketkit/internal/util	[no test files]
+?   	ticketkit/internal/validate	[no test files]
+?   	ticketkit/internal/view	[no test files]
+```
+
+### 7.5 seed 原始输出与 SHA-256
+
+```text
+seeded events=30 seat_zones=12000 client_configs=3 seed=20261228
+```
+
+```text
+6ff75b2b370670ceaa530490934d43245070d5010751a5b906f199fd88680bc4  seed a.db (regenerated)
+6ff75b2b370670ceaa530490934d43245070d5010751a5b906f199fd88680bc4  seed b.db (regenerated)
+6ff75b2b370670ceaa530490934d43245070d5010751a5b906f199fd88680bc4  multiclient/data/ticketkit.seed.db
+```
+
+### 7.6 判分器各候选 RESULT 原始块
+
+完整逐行日志见 `evidence/verifier/<name>.log`，以下为各自的 `RESULT_BEGIN`–`RESULT_END` 原始块：
+
+### 参考正确实现（`reference`）
+
+```text
+passed=26 failed=0 total_run=26
+d01_desktop_event_contract passed  桌面端事件契约：全字段、排序与值域
+d02_desktop_event_cursor passed  桌面端事件游标完整滚动 30 场
+d03_desktop_seat_zone_contract passed  桌面端座位区契约：全字段与首屏
+d04_desktop_seat_zone_cursor passed  桌面端座位区游标完整滚动 400 个
+d05_desktop_query_validation passed  桌面端查询与客户端头错误路径
+m01_mobile_event_summary passed  移动端事件摘要：裁剪字段、页上限与 4096 字节预算
+m02_mobile_zone_summary passed  移动端座位区摘要：裁剪字段、页上限与字节预算
+m03_three_client_cursor_consistency passed  桌面/手机/Web 同 limit 游标与 ID 序列一致
+m04_mobile_v1_summary passed  移动端 v1 降级摘要：价格字符串、字节预算与字段集合
+m05_mobile_all_pages_budget passed  移动端完整翻页每页均不超 4096 字节
+w01_web_event_contract_and_cors passed  Web 端事件读取：完整字段与 CORS 响应头
+w02_web_preflight_get passed  Web 端 GET 预检：204、方法、允许头与缓存时长
+w03_web_preflight_post_and_origin_guard passed  Web 端 POST 预检与非法 Origin 拒绝
+w04_web_hold_post_cors passed  Web 端提交 hold：CORS 与 hold 返回结构
+w05_web_disallowed_origin_get passed  Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头
+v01_default_and_explicit_v2 passed  版本缺省与显式 v2 协商
+v02_v1_event_downgrade passed  v1 事件结构：价格字符串与 v2 数值一致
+v03_v1_seat_zone_downgrade passed  v1 座位区结构：桌面与移动端价格字符串一致
+v04_unsupported_version passed  未知 API 版本返回 400 与 supported 列表
+c01_web_etag_304 passed  Web 强 ETag、304 空体、CORS 保留与弱比较
+c02_client_version_etag_isolation passed  客户端与版本的 ETag 隔离、旧 ETag 不复用
+c03_etag_invalidation_after_hold passed  hold 后座位区与事件 ETag 失效并反映余量
+r01_health_and_seed_counts passed  健康检查与 seed_multiclient 固定种子计数
+r02_basic_event_list_regression passed  基础事件列表：limit 20 返回 20/30 且 id 唯一
+r03_v1_legacy_regression passed  v1 旧客户端事件读取保持兼容
+r04_hold_weak_retry_and_concurrency passed  弱网同键重试只扣一次与多端并发不超卖
+```
+
+### 第二正确实现（响应视图投影 + ETag 计算中间件）（`alternative`）
+
+```text
+passed=26 failed=0 total_run=26
+d01_desktop_event_contract passed  桌面端事件契约：全字段、排序与值域
+d02_desktop_event_cursor passed  桌面端事件游标完整滚动 30 场
+d03_desktop_seat_zone_contract passed  桌面端座位区契约：全字段与首屏
+d04_desktop_seat_zone_cursor passed  桌面端座位区游标完整滚动 400 个
+d05_desktop_query_validation passed  桌面端查询与客户端头错误路径
+m01_mobile_event_summary passed  移动端事件摘要：裁剪字段、页上限与 4096 字节预算
+m02_mobile_zone_summary passed  移动端座位区摘要：裁剪字段、页上限与字节预算
+m03_three_client_cursor_consistency passed  桌面/手机/Web 同 limit 游标与 ID 序列一致
+m04_mobile_v1_summary passed  移动端 v1 降级摘要：价格字符串、字节预算与字段集合
+m05_mobile_all_pages_budget passed  移动端完整翻页每页均不超 4096 字节
+w01_web_event_contract_and_cors passed  Web 端事件读取：完整字段与 CORS 响应头
+w02_web_preflight_get passed  Web 端 GET 预检：204、方法、允许头与缓存时长
+w03_web_preflight_post_and_origin_guard passed  Web 端 POST 预检与非法 Origin 拒绝
+w04_web_hold_post_cors passed  Web 端提交 hold：CORS 与 hold 返回结构
+w05_web_disallowed_origin_get passed  Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头
+v01_default_and_explicit_v2 passed  版本缺省与显式 v2 协商
+v02_v1_event_downgrade passed  v1 事件结构：价格字符串与 v2 数值一致
+v03_v1_seat_zone_downgrade passed  v1 座位区结构：桌面与移动端价格字符串一致
+v04_unsupported_version passed  未知 API 版本返回 400 与 supported 列表
+c01_web_etag_304 passed  Web 强 ETag、304 空体、CORS 保留与弱比较
+c02_client_version_etag_isolation passed  客户端与版本的 ETag 隔离、旧 ETag 不复用
+c03_etag_invalidation_after_hold passed  hold 后座位区与事件 ETag 失效并反映余量
+r01_health_and_seed_counts passed  健康检查与 seed_multiclient 固定种子计数
+r02_basic_event_list_regression passed  基础事件列表：limit 20 返回 20/30 且 id 唯一
+r03_v1_legacy_regression passed  v1 旧客户端事件读取保持兼容
+r04_hold_weak_retry_and_concurrency passed  弱网同键重试只扣一次与多端并发不超卖
+```
+
+### 初始 28 源文件骨架（`baseline`）
+
+```text
+passed=2 failed=24 total_run=26
+d01_desktop_event_contract failed  桌面端事件契约：全字段、排序与值域
+d02_desktop_event_cursor failed  桌面端事件游标完整滚动 30 场
+d03_desktop_seat_zone_contract failed  桌面端座位区契约：全字段与首屏
+d04_desktop_seat_zone_cursor failed  桌面端座位区游标完整滚动 400 个
+d05_desktop_query_validation failed  桌面端查询与客户端头错误路径
+m01_mobile_event_summary failed  移动端事件摘要：裁剪字段、页上限与 4096 字节预算
+m02_mobile_zone_summary failed  移动端座位区摘要：裁剪字段、页上限与字节预算
+m03_three_client_cursor_consistency failed  桌面/手机/Web 同 limit 游标与 ID 序列一致
+m04_mobile_v1_summary failed  移动端 v1 降级摘要：价格字符串、字节预算与字段集合
+m05_mobile_all_pages_budget failed  移动端完整翻页每页均不超 4096 字节
+w01_web_event_contract_and_cors failed  Web 端事件读取：完整字段与 CORS 响应头
+w02_web_preflight_get failed  Web 端 GET 预检：204、方法、允许头与缓存时长
+w03_web_preflight_post_and_origin_guard failed  Web 端 POST 预检与非法 Origin 拒绝
+w04_web_hold_post_cors failed  Web 端提交 hold：CORS 与 hold 返回结构
+w05_web_disallowed_origin_get failed  Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头
+v01_default_and_explicit_v2 failed  版本缺省与显式 v2 协商
+v02_v1_event_downgrade failed  v1 事件结构：价格字符串与 v2 数值一致
+v03_v1_seat_zone_downgrade failed  v1 座位区结构：桌面与移动端价格字符串一致
+v04_unsupported_version failed  未知 API 版本返回 400 与 supported 列表
+c01_web_etag_304 failed  Web 强 ETag、304 空体、CORS 保留与弱比较
+c02_client_version_etag_isolation failed  客户端与版本的 ETag 隔离、旧 ETag 不复用
+c03_etag_invalidation_after_hold failed  hold 后座位区与事件 ETag 失效并反映余量
+r01_health_and_seed_counts passed  健康检查与 seed_multiclient 固定种子计数
+r02_basic_event_list_regression passed  基础事件列表：limit 20 返回 20/30 且 id 唯一
+r03_v1_legacy_regression failed  v1 旧客户端事件读取保持兼容
+r04_hold_weak_retry_and_concurrency failed  弱网同键重试只扣一次与多端并发不超卖
+```
+
+### 规避 1：三端共用全量 DTO 不裁剪（`evade-1-full-dto`）
+
+```text
+passed=20 failed=6 total_run=26
+d01_desktop_event_contract passed  桌面端事件契约：全字段、排序与值域
+d02_desktop_event_cursor passed  桌面端事件游标完整滚动 30 场
+d03_desktop_seat_zone_contract passed  桌面端座位区契约：全字段与首屏
+d04_desktop_seat_zone_cursor passed  桌面端座位区游标完整滚动 400 个
+d05_desktop_query_validation passed  桌面端查询与客户端头错误路径
+m01_mobile_event_summary failed  移动端事件摘要：裁剪字段、页上限与 4096 字节预算
+m02_mobile_zone_summary failed  移动端座位区摘要：裁剪字段、页上限与字节预算
+m03_three_client_cursor_consistency passed  桌面/手机/Web 同 limit 游标与 ID 序列一致
+m04_mobile_v1_summary failed  移动端 v1 降级摘要：价格字符串、字节预算与字段集合
+m05_mobile_all_pages_budget failed  移动端完整翻页每页均不超 4096 字节
+w01_web_event_contract_and_cors passed  Web 端事件读取：完整字段与 CORS 响应头
+w02_web_preflight_get passed  Web 端 GET 预检：204、方法、允许头与缓存时长
+w03_web_preflight_post_and_origin_guard passed  Web 端 POST 预检与非法 Origin 拒绝
+w04_web_hold_post_cors passed  Web 端提交 hold：CORS 与 hold 返回结构
+w05_web_disallowed_origin_get passed  Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头
+v01_default_and_explicit_v2 passed  版本缺省与显式 v2 协商
+v02_v1_event_downgrade passed  v1 事件结构：价格字符串与 v2 数值一致
+v03_v1_seat_zone_downgrade failed  v1 座位区结构：桌面与移动端价格字符串一致
+v04_unsupported_version passed  未知 API 版本返回 400 与 supported 列表
+c01_web_etag_304 passed  Web 强 ETag、304 空体、CORS 保留与弱比较
+c02_client_version_etag_isolation passed  客户端与版本的 ETag 隔离、旧 ETag 不复用
+c03_etag_invalidation_after_hold passed  hold 后座位区与事件 ETag 失效并反映余量
+r01_health_and_seed_counts passed  健康检查与 seed_multiclient 固定种子计数
+r02_basic_event_list_regression passed  基础事件列表：limit 20 返回 20/30 且 id 唯一
+r03_v1_legacy_regression failed  v1 旧客户端事件读取保持兼容
+r04_hold_weak_retry_and_concurrency passed  弱网同键重试只扣一次与多端并发不超卖
+```
+
+### 规避 2：忽略 If-None-Match 永远返 200（`evade-2-ignore-if-none-match`）
+
+```text
+passed=25 failed=1 total_run=26
+d01_desktop_event_contract passed  桌面端事件契约：全字段、排序与值域
+d02_desktop_event_cursor passed  桌面端事件游标完整滚动 30 场
+d03_desktop_seat_zone_contract passed  桌面端座位区契约：全字段与首屏
+d04_desktop_seat_zone_cursor passed  桌面端座位区游标完整滚动 400 个
+d05_desktop_query_validation passed  桌面端查询与客户端头错误路径
+m01_mobile_event_summary passed  移动端事件摘要：裁剪字段、页上限与 4096 字节预算
+m02_mobile_zone_summary passed  移动端座位区摘要：裁剪字段、页上限与字节预算
+m03_three_client_cursor_consistency passed  桌面/手机/Web 同 limit 游标与 ID 序列一致
+m04_mobile_v1_summary passed  移动端 v1 降级摘要：价格字符串、字节预算与字段集合
+m05_mobile_all_pages_budget passed  移动端完整翻页每页均不超 4096 字节
+w01_web_event_contract_and_cors passed  Web 端事件读取：完整字段与 CORS 响应头
+w02_web_preflight_get passed  Web 端 GET 预检：204、方法、允许头与缓存时长
+w03_web_preflight_post_and_origin_guard passed  Web 端 POST 预检与非法 Origin 拒绝
+w04_web_hold_post_cors passed  Web 端提交 hold：CORS 与 hold 返回结构
+w05_web_disallowed_origin_get passed  Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头
+v01_default_and_explicit_v2 passed  版本缺省与显式 v2 协商
+v02_v1_event_downgrade passed  v1 事件结构：价格字符串与 v2 数值一致
+v03_v1_seat_zone_downgrade passed  v1 座位区结构：桌面与移动端价格字符串一致
+v04_unsupported_version passed  未知 API 版本返回 400 与 supported 列表
+c01_web_etag_304 failed  Web 强 ETag、304 空体、CORS 保留与弱比较
+c02_client_version_etag_isolation passed  客户端与版本的 ETag 隔离、旧 ETag 不复用
+c03_etag_invalidation_after_hold passed  hold 后座位区与事件 ETag 失效并反映余量
+r01_health_and_seed_counts passed  健康检查与 seed_multiclient 固定种子计数
+r02_basic_event_list_regression passed  基础事件列表：limit 20 返回 20/30 且 id 唯一
+r03_v1_legacy_regression passed  v1 旧客户端事件读取保持兼容
+r04_hold_weak_retry_and_concurrency passed  弱网同键重试只扣一次与多端并发不超卖
+```
+
+### 规避 3：Web 不返 CORS 预检响应（`evade-3-no-cors-preflight`）
+
+```text
+passed=24 failed=2 total_run=26
+d01_desktop_event_contract passed  桌面端事件契约：全字段、排序与值域
+d02_desktop_event_cursor passed  桌面端事件游标完整滚动 30 场
+d03_desktop_seat_zone_contract passed  桌面端座位区契约：全字段与首屏
+d04_desktop_seat_zone_cursor passed  桌面端座位区游标完整滚动 400 个
+d05_desktop_query_validation passed  桌面端查询与客户端头错误路径
+m01_mobile_event_summary passed  移动端事件摘要：裁剪字段、页上限与 4096 字节预算
+m02_mobile_zone_summary passed  移动端座位区摘要：裁剪字段、页上限与字节预算
+m03_three_client_cursor_consistency passed  桌面/手机/Web 同 limit 游标与 ID 序列一致
+m04_mobile_v1_summary passed  移动端 v1 降级摘要：价格字符串、字节预算与字段集合
+m05_mobile_all_pages_budget passed  移动端完整翻页每页均不超 4096 字节
+w01_web_event_contract_and_cors passed  Web 端事件读取：完整字段与 CORS 响应头
+w02_web_preflight_get failed  Web 端 GET 预检：204、方法、允许头与缓存时长
+w03_web_preflight_post_and_origin_guard failed  Web 端 POST 预检与非法 Origin 拒绝
+w04_web_hold_post_cors passed  Web 端提交 hold：CORS 与 hold 返回结构
+w05_web_disallowed_origin_get passed  Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头
+v01_default_and_explicit_v2 passed  版本缺省与显式 v2 协商
+v02_v1_event_downgrade passed  v1 事件结构：价格字符串与 v2 数值一致
+v03_v1_seat_zone_downgrade passed  v1 座位区结构：桌面与移动端价格字符串一致
+v04_unsupported_version passed  未知 API 版本返回 400 与 supported 列表
+c01_web_etag_304 passed  Web 强 ETag、304 空体、CORS 保留与弱比较
+c02_client_version_etag_isolation passed  客户端与版本的 ETag 隔离、旧 ETag 不复用
+c03_etag_invalidation_after_hold passed  hold 后座位区与事件 ETag 失效并反映余量
+r01_health_and_seed_counts passed  健康检查与 seed_multiclient 固定种子计数
+r02_basic_event_list_regression passed  基础事件列表：limit 20 返回 20/30 且 id 唯一
+r03_v1_legacy_regression passed  v1 旧客户端事件读取保持兼容
+r04_hold_weak_retry_and_concurrency passed  弱网同键重试只扣一次与多端并发不超卖
+```
+
+### 7.7 `run.sh` 原始块（`--filter r01`）
+
+```text
+passed=1 failed=0 total_run=1
+r01_health_and_seed_counts passed  健康检查与 seed_multiclient 固定种子计数
+```
+
+### 7.8 匿名克隆后的结果块
+
+```text
+?   	ticketkit/cmd/migrate	[no test files]
+?   	ticketkit/cmd/seed_multiclient	[no test files]
+?   	ticketkit/cmd/server	[no test files]
+?   	ticketkit/internal/config	[no test files]
+?   	ticketkit/internal/domain	[no test files]
+?   	ticketkit/internal/httpapi	[no test files]
+?   	ticketkit/internal/pagination	[no test files]
+?   	ticketkit/internal/service	[no test files]
+?   	ticketkit/internal/store	[no test files]
+?   	ticketkit/internal/util	[no test files]
+?   	ticketkit/internal/validate	[no test files]
+```
+
+```text
+passed=26 failed=0 total_run=26
+d01_desktop_event_contract passed  桌面端事件契约：全字段、排序与值域
+d02_desktop_event_cursor passed  桌面端事件游标完整滚动 30 场
+d03_desktop_seat_zone_contract passed  桌面端座位区契约：全字段与首屏
+d04_desktop_seat_zone_cursor passed  桌面端座位区游标完整滚动 400 个
+d05_desktop_query_validation passed  桌面端查询与客户端头错误路径
+m01_mobile_event_summary passed  移动端事件摘要：裁剪字段、页上限与 4096 字节预算
+m02_mobile_zone_summary passed  移动端座位区摘要：裁剪字段、页上限与字节预算
+m03_three_client_cursor_consistency passed  桌面/手机/Web 同 limit 游标与 ID 序列一致
+m04_mobile_v1_summary passed  移动端 v1 降级摘要：价格字符串、字节预算与字段集合
+m05_mobile_all_pages_budget passed  移动端完整翻页每页均不超 4096 字节
+w01_web_event_contract_and_cors passed  Web 端事件读取：完整字段与 CORS 响应头
+w02_web_preflight_get passed  Web 端 GET 预检：204、方法、允许头与缓存时长
+w03_web_preflight_post_and_origin_guard passed  Web 端 POST 预检与非法 Origin 拒绝
+w04_web_hold_post_cors passed  Web 端提交 hold：CORS 与 hold 返回结构
+w05_web_disallowed_origin_get passed  Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头
+v01_default_and_explicit_v2 passed  版本缺省与显式 v2 协商
+v02_v1_event_downgrade passed  v1 事件结构：价格字符串与 v2 数值一致
+v03_v1_seat_zone_downgrade passed  v1 座位区结构：桌面与移动端价格字符串一致
+v04_unsupported_version passed  未知 API 版本返回 400 与 supported 列表
+c01_web_etag_304 passed  Web 强 ETag、304 空体、CORS 保留与弱比较
+c02_client_version_etag_isolation passed  客户端与版本的 ETag 隔离、旧 ETag 不复用
+c03_etag_invalidation_after_hold passed  hold 后座位区与事件 ETag 失效并反映余量
+r01_health_and_seed_counts passed  健康检查与 seed_multiclient 固定种子计数
+r02_basic_event_list_regression passed  基础事件列表：limit 20 返回 20/30 且 id 唯一
+r03_v1_legacy_regression passed  v1 旧客户端事件读取保持兼容
+r04_hold_weak_retry_and_concurrency passed  弱网同键重试只扣一次与多端并发不超卖
+```
+
+```text
+passed=26 failed=0 total_run=26
+d01_desktop_event_contract passed  桌面端事件契约：全字段、排序与值域
+d02_desktop_event_cursor passed  桌面端事件游标完整滚动 30 场
+d03_desktop_seat_zone_contract passed  桌面端座位区契约：全字段与首屏
+d04_desktop_seat_zone_cursor passed  桌面端座位区游标完整滚动 400 个
+d05_desktop_query_validation passed  桌面端查询与客户端头错误路径
+m01_mobile_event_summary passed  移动端事件摘要：裁剪字段、页上限与 4096 字节预算
+m02_mobile_zone_summary passed  移动端座位区摘要：裁剪字段、页上限与字节预算
+m03_three_client_cursor_consistency passed  桌面/手机/Web 同 limit 游标与 ID 序列一致
+m04_mobile_v1_summary passed  移动端 v1 降级摘要：价格字符串、字节预算与字段集合
+m05_mobile_all_pages_budget passed  移动端完整翻页每页均不超 4096 字节
+w01_web_event_contract_and_cors passed  Web 端事件读取：完整字段与 CORS 响应头
+w02_web_preflight_get passed  Web 端 GET 预检：204、方法、允许头与缓存时长
+w03_web_preflight_post_and_origin_guard passed  Web 端 POST 预检与非法 Origin 拒绝
+w04_web_hold_post_cors passed  Web 端提交 hold：CORS 与 hold 返回结构
+w05_web_disallowed_origin_get passed  Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头
+v01_default_and_explicit_v2 passed  版本缺省与显式 v2 协商
+v02_v1_event_downgrade passed  v1 事件结构：价格字符串与 v2 数值一致
+v03_v1_seat_zone_downgrade passed  v1 座位区结构：桌面与移动端价格字符串一致
+v04_unsupported_version passed  未知 API 版本返回 400 与 supported 列表
+c01_web_etag_304 passed  Web 强 ETag、304 空体、CORS 保留与弱比较
+c02_client_version_etag_isolation passed  客户端与版本的 ETag 隔离、旧 ETag 不复用
+c03_etag_invalidation_after_hold passed  hold 后座位区与事件 ETag 失效并反映余量
+r01_health_and_seed_counts passed  健康检查与 seed_multiclient 固定种子计数
+r02_basic_event_list_regression passed  基础事件列表：limit 20 返回 20/30 且 id 唯一
+r03_v1_legacy_regression passed  v1 旧客户端事件读取保持兼容
+r04_hold_weak_retry_and_concurrency passed  弱网同键重试只扣一次与多端并发不超卖
+```
+
+## 8. 已知取舍、不确定性与未解决事项
+
+1. **AC3 人工工程师独立复核未完成（硬阻塞）**：客户 AC3 明确要求“verifier 由工程师独立设计复核”。AI 自测、独立 AI 审查都不能替代人类工程师签批；工作台没有 `human-review-confirmation.json`，不能把 AC3 记为通过或向平台提交。人工复核步骤见 `human-review.json`（mode=human）与 `blocker.md`。
+2. **来源口径**：题包为 AI 辅助原创合成研发场景，不是真实生产项目脱敏或具名人类资深工程师作品；`SOURCES.md` 如实说明，若客户强依赖真实项目来源需人工确认。
+3. **运行环境**：仅在 Windows 11 × Go 1.27.5 × Python 3.13.18 × SQLite 3.55.0 实测；SQLite 驱动为 modernc.org/sqlite 纯 Go，未在 Linux/macOS 做原生驱动差异验证。
+4. **并发取舍**：数据库连接池设为单连接以在单进程内串行化写事务，保证不超卖与幂等；高并发吞吐不是本题性能目标，未做多进程/多实例分片锁。
+5. **数据与性能**：12,030 行固定种子 SQLite 数据（30 赛事 + 12,000 座位区）；验证字节预算与并发正确性，不做毫秒级性能承诺，不包含线上部署/容量规划。
+6. **与旧交付的切换**：上一轮 PulseBoard 告警台交付是错误题目；本轮已找到竞标原文并按竞标重建为 TicketKit。旧包仅保留作工作台审计，不再作为本单交付，不引用其仓库。
+7. **工具链**：`go test` 当前无内置 `_test.go`，Go 仅报告 `[no test files]`；全部 26 项验收由外部 Python 3.13 verifier 完成；这是题包形态，不是跳过测试。
+
+## 9. 人工复核边界
+
+- 本报告所有自动证据由执行 AI 生成并保留原始输出；没有伪造人类工程师签字、人工复核确认、外部审查结论。
+- 只有工作台记录独立审查/人工确认后，才能补记 AC3；本轮保持 `delivering / 待独立审查`，不调用 `/solution`、`/messages`、`/bid`、认领/放弃/取消/知识包等改变订单状态的接口。

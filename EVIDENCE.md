@@ -123,13 +123,13 @@ SUMMARY passed=1 failed=0 total_run=1
 
 ## 7. 仓库、匿名克隆与清单
 
-审查分支只推 `review-p20963`，不推 main；提交 A=`775d76299c04352e80d5451577545a146838afa2`。做题者仓库只推 `workspace` 单提交 `458c9e165b838ea5fe9cd34a494bd047ca06bd54`。
+审查分支只推 `review-p20963`，不推 main；代码/判分器与主证据提交 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`。做题者仓库只推 `workspace` 单提交 `458c9e165b838ea5fe9cd34a494bd047ca06bd54`。
 
-匿名全新克隆 A（无 token）：
+匿名全新克隆 B（无 token）：
 
 ```text
-ticket-clone-package HEAD=775d76299c04352e80d5451577545a146838afa2 files=2450
-ticket-clone-workspace HEAD=458c9e165b838ea5fe9cd34a494bd047ca06bd54 files=2214
+ticket-clone-package-b HEAD=0260596e4f82e5a74b590ed5641e1b9efbc98d5d
+ticket-clone-workspace HEAD=458c9e165b838ea5fe9cd34a494bd047ca06bd54
 workspace multiclient 源文件=28，solutions/verifier/evidence/solution 均不存在，泄漏扫描无命中
 ```
 
