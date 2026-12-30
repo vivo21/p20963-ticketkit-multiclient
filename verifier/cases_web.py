@@ -4,6 +4,8 @@ from harness import (
     DESKTOP_EVENT_KEYS,
     EVENT_PAGE_KEYS,
     HOLD_KEYS,
+    WEB_ZONE_KEYS,
+    ZONE_PAGE_KEYS,
     assert_exact_keys,
     assert_status,
     register,
@@ -20,6 +22,8 @@ def w01(h):
             headers={"X-Client-Type": "web", "Origin": WEB_ORIGIN},
         )
         assert_status(response, 200, "web events")
+        assert response.header("X-Client-Type") == "web"
+        assert response.header("X-API-Version") == "v2"
         payload = response.json()
         assert_exact_keys(payload, EVENT_PAGE_KEYS, "web events page")
         assert payload["client"] == "web" and payload["api_version"] == "v2"
@@ -31,6 +35,40 @@ def w01(h):
             assert token in expose, expose
         vary = {token.strip() for token in response.header("Vary").split(",")}
         assert {"X-Client-Type", "X-API-Version", "Origin"} <= vary, vary
+
+        default_events = client.get(
+            "/api/v1/events",
+            headers={"X-Client-Type": "web", "Origin": WEB_ORIGIN},
+        )
+        assert_status(default_events, 200, "web default event limit")
+        assert default_events.json()["limit"] == 25
+        assert len(default_events.json()["items"]) == 25
+
+        zones = client.get(
+            "/api/v1/events/1/seat-zones?limit=3",
+            headers={"X-Client-Type": "web", "Origin": WEB_ORIGIN},
+        )
+        assert_status(zones, 200, "web v2 seat zones")
+        assert zones.header("X-Client-Type") == "web"
+        assert zones.header("Access-Control-Allow-Origin") == WEB_ORIGIN
+        zone_payload = zones.json()
+        assert_exact_keys(zone_payload, ZONE_PAGE_KEYS, "web v2 zone page")
+        assert zone_payload["client"] == "web" and zone_payload["api_version"] == "v2"
+        assert zone_payload["event_id"] == 1 and zone_payload["total"] == 400
+        assert zone_payload["limit"] == 3 and len(zone_payload["items"]) == 3
+        assert all(set(item) == WEB_ZONE_KEYS for item in zone_payload["items"])
+        first_zone = zone_payload["items"][0]
+        assert "notes" not in first_zone
+        assert first_zone["row_label"] and first_zone["price_minor"] > 0
+        assert first_zone["currency"] == "CNY"
+
+        default_zones = client.get(
+            "/api/v1/events/1/seat-zones",
+            headers={"X-Client-Type": "web", "Origin": WEB_ORIGIN},
+        )
+        assert_status(default_zones, 200, "web default zone limit")
+        assert default_zones.json()["limit"] == 25
+        assert len(default_zones.json()["items"]) == 25
 
 
 @register("w02_web_preflight_get", "Web 端 GET 预检：204、方法、允许头与缓存时长", "web")
@@ -50,7 +88,7 @@ def w02(h):
         methods = {token.strip().upper() for token in response.header("Access-Control-Allow-Methods").split(",")}
         assert {"GET", "POST", "OPTIONS"} <= methods, methods
         allowed = response.header("Access-Control-Allow-Headers")
-        for header in ("X-Client-Type", "X-API-Version", "If-None-Match", "Idempotency-Key", "Content-Type"):
+        for header in ("X-Client-Type", "X-API-Version", "If-None-Match", "Idempotency-Key", "Content-Type", "Origin"):
             assert header in allowed, allowed
         assert response.header("Access-Control-Max-Age") == "600"
         vary = {token.strip() for token in response.header("Vary").split(",")}
@@ -132,6 +170,18 @@ def w04(h):
         )
         assert_status(bad_json, 400, "invalid hold json")
         assert bad_json.json()["error"]["code"] == "invalid_json"
+        extra_json = client.post(
+            "/api/v1/holds",
+            raw_body=b'{"event_id":1,"zone_id":1,"quantity":1}{"event_id":2}',
+            headers={
+                "X-Client-Type": "web",
+                "Origin": WEB_ORIGIN,
+                "Idempotency-Key": "extra-json",
+                "Content-Type": "application/json",
+            },
+        )
+        assert_status(extra_json, 400, "extra hold json value")
+        assert extra_json.json()["error"]["code"] == "invalid_json"
         unknown_field = client.post(
             "/api/v1/holds",
             json_body={"event_id": 1, "zone_id": 1, "quantity": 1, "extra": 1},
@@ -143,6 +193,28 @@ def w04(h):
         )
         assert_status(unknown_field, 400, "unknown hold field")
         assert unknown_field.json()["error"]["code"] == "invalid_json"
+        validation_bodies = (
+            ({}, "missing all hold fields"),
+            ({"zone_id": 1, "quantity": 1}, "missing event_id"),
+            ({"event_id": 1, "zone_id": 1}, "missing quantity"),
+            ({"event_id": "1", "zone_id": 1, "quantity": 1}, "string event_id"),
+            ({"event_id": 1, "zone_id": 1, "quantity": 1.5}, "fractional quantity"),
+            ({"event_id": 1, "zone_id": None, "quantity": 1}, "null zone_id"),
+            ({"event_id": 0, "zone_id": 1, "quantity": 1}, "non-positive event_id"),
+            ({"event_id": 1, "zone_id": -1, "quantity": 1}, "negative zone_id"),
+        )
+        for index, (body, label) in enumerate(validation_bodies):
+            invalid = client.post(
+                "/api/v1/holds",
+                json_body=body,
+                headers={
+                    "X-Client-Type": "web",
+                    "Origin": WEB_ORIGIN,
+                    "Idempotency-Key": f"hold-validation-{index}",
+                },
+            )
+            assert_status(invalid, 422, label)
+            assert invalid.json()["error"]["code"] == "validation_error"
         for index, quantity in enumerate((0, 21)):
             invalid_quantity = client.post(
                 "/api/v1/holds",
@@ -206,9 +278,11 @@ def w04(h):
         assert payload["remaining"] >= 0
         assert payload["created_at"].endswith("Z")
         assert response.header("Access-Control-Allow-Origin") == WEB_ORIGIN
+        assert response.header("X-Client-Type") == "web"
         assert "ETag" in response.header("Access-Control-Expose-Headers")
         assert "no-store" in response.header("Cache-Control")
         assert response.header("ETag") == ""
+        assert response.header("Location")
         assert response.header("X-API-Version") == "v2"
 
         conflict = client.post(

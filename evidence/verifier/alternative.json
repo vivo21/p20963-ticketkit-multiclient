@@ -8,35 +8,35 @@
       "title": "桌面端事件契约：全字段、排序与值域",
       "group": "desktop",
       "status": "passed",
-      "seconds": 0.681
+      "seconds": 0.66
     },
     {
       "id": "d02_desktop_event_cursor",
       "title": "桌面端事件游标完整滚动 30 场",
       "group": "desktop",
       "status": "passed",
-      "seconds": 0.543
+      "seconds": 0.561
     },
     {
       "id": "d03_desktop_seat_zone_contract",
       "title": "桌面端座位区契约：全字段与首屏",
       "group": "desktop",
       "status": "passed",
-      "seconds": 0.522
+      "seconds": 0.524
     },
     {
       "id": "d04_desktop_seat_zone_cursor",
       "title": "桌面端座位区游标完整滚动 400 个",
       "group": "desktop",
       "status": "passed",
-      "seconds": 0.543
+      "seconds": 0.568
     },
     {
       "id": "d05_desktop_query_validation",
       "title": "桌面端查询与客户端头错误路径",
       "group": "desktop",
       "status": "passed",
-      "seconds": 0.534
+      "seconds": 0.566
     },
     {
       "id": "m01_mobile_event_summary",
@@ -50,140 +50,140 @@
       "title": "移动端座位区摘要：裁剪字段、页上限与字节预算",
       "group": "mobile",
       "status": "passed",
-      "seconds": 0.523
+      "seconds": 0.524
     },
     {
       "id": "m03_three_client_cursor_consistency",
       "title": "桌面/手机/Web 同 limit 游标与 ID 序列一致",
       "group": "mobile",
       "status": "passed",
-      "seconds": 0.576
+      "seconds": 0.582
     },
     {
       "id": "m04_mobile_v1_summary",
       "title": "移动端 v1 降级摘要：价格字符串、字节预算与字段集合",
       "group": "mobile",
       "status": "passed",
-      "seconds": 0.525
+      "seconds": 0.534
     },
     {
       "id": "m05_mobile_all_pages_budget",
       "title": "移动端完整翻页每页均不超 4096 字节",
       "group": "mobile",
       "status": "passed",
-      "seconds": 0.602
+      "seconds": 0.612
     },
     {
       "id": "w01_web_event_contract_and_cors",
       "title": "Web 端事件读取：完整字段与 CORS 响应头",
       "group": "web",
       "status": "passed",
-      "seconds": 0.526
+      "seconds": 0.535
     },
     {
       "id": "w02_web_preflight_get",
       "title": "Web 端 GET 预检：204、方法、允许头与缓存时长",
       "group": "web",
       "status": "passed",
-      "seconds": 0.515
+      "seconds": 0.52
     },
     {
       "id": "w03_web_preflight_post_and_origin_guard",
       "title": "Web 端 POST 预检与非法 Origin 拒绝",
       "group": "web",
       "status": "passed",
-      "seconds": 0.514
+      "seconds": 0.524
     },
     {
       "id": "w04_web_hold_post_cors",
       "title": "Web 端提交 hold：CORS 与 hold 返回结构",
       "group": "web",
       "status": "passed",
-      "seconds": 0.542
+      "seconds": 0.566
     },
     {
       "id": "w05_web_disallowed_origin_get",
       "title": "Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头",
       "group": "web",
       "status": "passed",
-      "seconds": 0.525
+      "seconds": 0.522
     },
     {
       "id": "v01_default_and_explicit_v2",
       "title": "版本缺省与显式 v2 协商",
       "group": "version",
       "status": "passed",
-      "seconds": 0.524
+      "seconds": 0.527
     },
     {
       "id": "v02_v1_event_downgrade",
       "title": "v1 事件结构：价格字符串与 v2 数值一致",
       "group": "version",
       "status": "passed",
-      "seconds": 0.526
+      "seconds": 0.525
     },
     {
       "id": "v03_v1_seat_zone_downgrade",
       "title": "v1 座位区结构：桌面与移动端价格字符串一致",
       "group": "version",
       "status": "passed",
-      "seconds": 0.519
+      "seconds": 0.53
     },
     {
       "id": "v04_unsupported_version",
       "title": "未知 API 版本返回 400 与 supported 列表",
       "group": "version",
       "status": "passed",
-      "seconds": 0.516
+      "seconds": 0.515
     },
     {
       "id": "c01_web_etag_304",
       "title": "Web 强 ETag、304 空体、CORS 保留与弱比较",
       "group": "cache",
       "status": "passed",
-      "seconds": 0.53
+      "seconds": 0.552
     },
     {
       "id": "c02_client_version_etag_isolation",
       "title": "客户端与版本的 ETag 隔离、旧 ETag 不复用",
       "group": "cache",
       "status": "passed",
-      "seconds": 0.555
+      "seconds": 0.545
     },
     {
       "id": "c03_etag_invalidation_after_hold",
       "title": "hold 后座位区与事件 ETag 失效并反映余量",
       "group": "cache",
       "status": "passed",
-      "seconds": 0.527
+      "seconds": 0.533
     },
     {
       "id": "r01_health_and_seed_counts",
       "title": "健康检查与 seed_multiclient 固定种子计数",
       "group": "regression",
       "status": "passed",
-      "seconds": 0.751
+      "seconds": 1.076
     },
     {
       "id": "r02_basic_event_list_regression",
       "title": "基础事件列表：limit 20 返回 20/30 且 id 唯一",
       "group": "regression",
       "status": "passed",
-      "seconds": 0.519
+      "seconds": 0.535
     },
     {
       "id": "r03_v1_legacy_regression",
       "title": "v1 旧客户端事件读取保持兼容",
       "group": "regression",
       "status": "passed",
-      "seconds": 0.525
+      "seconds": 0.526
     },
     {
       "id": "r04_hold_weak_retry_and_concurrency",
       "title": "弱网同键重试只扣一次与多端并发不超卖",
       "group": "regression",
       "status": "passed",
-      "seconds": 0.589
+      "seconds": 1.092
     }
   ],
   "candidate": "solutions/alternative",

@@ -94,7 +94,7 @@ func (s *API) withResponseView(next http.HandlerFunc) http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.Header().Set("Cache-Control", fmt.Sprintf("private, max-age=%d, must-revalidate", cfg.CacheTTLSeconds))
 		w.Header().Set("Vary", "X-Client-Type, X-API-Version, Origin")
-		etag := etagFor(body)
+		etag := etagForRequest(r, body)
 		w.Header().Set("ETag", etag)
 		if etagMatches(r.Header.Get("If-None-Match"), etag) {
 			w.WriteHeader(http.StatusNotModified)

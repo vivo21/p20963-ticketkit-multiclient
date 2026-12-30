@@ -7,6 +7,7 @@ from harness import (
     V1_DESKTOP_EVENT_KEYS,
     V1_DESKTOP_ZONE_KEYS,
     V1_MOBILE_ZONE_KEYS,
+    V1_WEB_ZONE_KEYS,
     assert_exact_keys,
     assert_status,
     register,
@@ -94,6 +95,23 @@ def v03(h):
             assert old["price"] == format_cents(new["price_minor"])
             assert "price_minor" not in old and "currency" not in old
 
+        web_v1 = client.get(
+            "/api/v1/events/1/seat-zones?limit=2",
+            headers={
+                "X-Client-Type": "web",
+                "X-API-Version": "v1",
+                "Origin": WEB_ORIGIN,
+            },
+        )
+        assert_status(web_v1, 200, "web v1 zones")
+        assert web_v1.header("X-API-Version") == "v1"
+        assert web_v1.header("X-Client-Type") == "web"
+        web_items = web_v1.json()["items"]
+        assert all(set(item) == V1_WEB_ZONE_KEYS for item in web_items)
+        for old, new in zip(web_items, desktop_v2.json()["items"]):
+            assert old["price"] == format_cents(new["price_minor"])
+            assert "notes" not in old and "currency" not in old and "price_minor" not in old
+
 
 @register("v04_unsupported_version", "未知 API 版本返回 400 与 supported 列表", "version")
 def v04(h):
@@ -121,6 +139,7 @@ def c01(h):
             headers={"X-Client-Type": "web", "Origin": WEB_ORIGIN},
         )
         assert_status(response, 200, "web etag get")
+        assert response.header("X-Client-Type") == "web"
         etag = response.header("ETag")
         assert re.fullmatch(r'"[0-9a-f]{64}"', etag), etag
         cache_control = response.header("Cache-Control").lower()
@@ -140,6 +159,7 @@ def c01(h):
         assert not_modified.body == b""
         assert not_modified.header("ETag") == etag
         assert not_modified.header("Access-Control-Allow-Origin") == WEB_ORIGIN
+        assert not_modified.header("X-Client-Type") == "web"
         assert not_modified.header("X-API-Version") == "v2"
 
         weak = client.get(
@@ -172,8 +192,10 @@ def c02(h):
             "mobile_v2": events("mobile", "v2"),
             "web_v2": events("web", "v2"),
             "desktop_v1": events("desktop", "v1"),
+            "mobile_v1": events("mobile", "v1"),
+            "web_v1": events("web", "v1"),
         }
-        assert len(set(tags.values())) == 4, tags
+        assert len(set(tags.values())) == 6, tags
         mobile_stale = client.get(
             "/api/v1/events?limit=1",
             headers={
@@ -192,6 +214,39 @@ def c02(h):
             },
         )
         assert_status(v1_stale, 200, "v2 etag with v1")
+
+        def zones(client_type: str, version: str) -> str:
+            headers = {"X-Client-Type": client_type, "X-API-Version": version}
+            if client_type == "web":
+                headers["Origin"] = WEB_ORIGIN
+            response = client.get("/api/v1/events/1/seat-zones?limit=1", headers=headers)
+            assert_status(response, 200, f"zones {client_type} {version}")
+            etag = response.header("ETag")
+            assert etag
+            return etag
+
+        zone_tags = {
+            "desktop_v2": zones("desktop", "v2"),
+            "mobile_v2": zones("mobile", "v2"),
+            "web_v2": zones("web", "v2"),
+            "desktop_v1": zones("desktop", "v1"),
+            "web_v1": zones("web", "v1"),
+        }
+        assert len(set(zone_tags.values())) == 5, zone_tags
+        for client_type, version, stale_tag in (
+            ("web", "v1", zone_tags["web_v2"]),
+            ("web", "v2", zone_tags["web_v1"]),
+            ("mobile", "v2", zone_tags["web_v2"]),
+        ):
+            headers = {
+                "X-Client-Type": client_type,
+                "X-API-Version": version,
+                "If-None-Match": stale_tag,
+            }
+            if client_type == "web":
+                headers["Origin"] = WEB_ORIGIN
+            stale = client.get("/api/v1/events/1/seat-zones?limit=1", headers=headers)
+            assert_status(stale, 200, f"stale zone etag {client_type} {version}")
 
 
 @register("c03_etag_invalidation_after_hold", "hold 后座位区与事件 ETag 失效并反映余量", "cache")

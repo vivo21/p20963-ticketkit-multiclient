@@ -42,13 +42,13 @@ PASS v04_unsupported_version  未知 API 版本返回 400 与 supported 列表
 RUN  c01_web_etag_304  Web 强 ETag、304 空体、CORS 保留与弱比较
 FAIL c01_web_etag_304  Web 强 ETag、304 空体、CORS 保留与弱比较
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_version_cache.py", line 139, in c01
+  File "<REPO>\verifier\cases_version_cache.py", line 158, in c01
     assert_status(not_modified, 304, "web 304")
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 322, in assert_status
+  File "<REPO>\verifier\harness.py", line 392, in assert_status
     assert response.status == expected, (
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: web 304: status=200, want 304; body={"api_version":"v2","client":"web","items":[{"available_seats":7571,"code":"EV-0001","currency":"CNY","description":"青岚体育中心·春夜音乐会 01 在青岚体育中心举办，共 400 个座位区；票价从 60.00 元起，适合晚间观演。","id":1,"name":"青岚体育中心·春夜音乐会 01","price_max_minor":8400,"price_min_minor":6000,"seat_zone_count":400,"starts_at":"2027-01-05T19:00:00Z","status":"on_sale","venue":"青岚体育中心"},{"available_seats":7608,"code":"EV-0002","currency":"CNY","description":"星港演艺中心·城市光影秀 01 在星港演艺中心举办，共 400 个座位区；票价从 48.00 元起，适合晚间观演。","id":2,"name":"星港演艺中

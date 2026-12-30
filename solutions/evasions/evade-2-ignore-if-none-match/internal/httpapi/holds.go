@@ -27,12 +27,12 @@ func (s *API) handleHolds(w http.ResponseWriter, r *http.Request) {
 		writeError(w, svcErr)
 		return
 	}
-	var request holdRequest
-	if svcErr := decodeJSON(w, r, &request); svcErr != nil {
+	raw, svcErr := decodeHoldRequest(w, r)
+	if svcErr != nil {
 		writeError(w, svcErr)
 		return
 	}
-	eventID, zoneID, quantity, svcErr := request.validate()
+	eventID, zoneID, quantity, svcErr := validateHoldRequest(raw)
 	if svcErr != nil {
 		writeError(w, svcErr)
 		return

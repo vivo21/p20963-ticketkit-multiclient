@@ -7,6 +7,7 @@ from harness import (
     DESKTOP_ZONE_KEYS,
     EVENT_PAGE_KEYS,
     ZONE_PAGE_KEYS,
+    assert_error_shape,
     assert_exact_keys,
     assert_status,
     query,
@@ -26,6 +27,8 @@ def d01(h):
             headers={"X-Client-Type": "desktop", "X-API-Version": "v2"},
         )
         assert_status(response, 200, "desktop events")
+        assert response.header("X-Client-Type") == "desktop"
+        assert response.header("X-API-Version") == "v2"
         payload = response.json()
         assert_exact_keys(payload, EVENT_PAGE_KEYS, "events page")
         assert payload["client"] == "desktop" and payload["api_version"] == "v2"
@@ -79,6 +82,7 @@ def d03(h):
             headers={"X-Client-Type": "desktop"},
         )
         assert_status(response, 200, "desktop seat zones")
+        assert response.header("X-Client-Type") == "desktop"
         payload = response.json()
         assert_exact_keys(payload, ZONE_PAGE_KEYS, "zone page")
         assert payload["event_id"] == 1
@@ -136,7 +140,7 @@ def d05(h):
         ):
             response = client.get(path, headers={"X-Client-Type": "desktop"})
             assert_status(response, 400, path)
-            assert response.json()["error"]["code"] == "invalid_query"
+            assert_error_shape(response, path)
         bad_cursor = client.get(
             "/api/v1/events?cursor=not-a-cursor",
             headers={"X-Client-Type": "desktop"},
@@ -153,6 +157,31 @@ def d05(h):
         )
         assert_status(invalid_client, 400, "invalid client")
         assert invalid_client.json()["error"]["code"] == "invalid_client_type"
+
+        default_client = client.get("/api/v1/events?limit=1")
+        assert_status(default_client, 200, "default client")
+        assert default_client.header("X-Client-Type") == "desktop"
+        assert default_client.json()["client"] == "desktop"
+
+        normalized = client.get(
+            "/api/v1/events?limit=1", headers={"X-Client-Type": "  DeSkToP  "}
+        )
+        assert_status(normalized, 200, "normalized client")
+        assert normalized.header("X-Client-Type") == "desktop"
+        assert normalized.json()["client"] == "desktop"
+
+        default_events = client.get(
+            "/api/v1/events", headers={"X-Client-Type": "desktop"}
+        )
+        assert_status(default_events, 200, "desktop default limit")
+        default_payload = default_events.json()
+        assert default_payload["limit"] == 50 and len(default_payload["items"]) == 30
+        default_zones = client.get(
+            "/api/v1/events/1/seat-zones", headers={"X-Client-Type": "desktop"}
+        )
+        assert_status(default_zones, 200, "desktop default zone limit")
+        default_zone_payload = default_zones.json()
+        assert default_zone_payload["limit"] == 50 and len(default_zone_payload["items"]) == 50
 
         first_page = client.get(
             "/api/v1/events?limit=1", headers={"X-Client-Type": "desktop"}

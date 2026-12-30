@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import sqlite3
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -18,6 +20,42 @@ def r01(h):
     counts = sqlite_counts(db_path)
     assert counts == {"events": 30, "seat_zones": 12000, "client_configs": 3, "holds": 0}, counts
     assert "seed=20261228" in stdout, stdout
+
+    second_path, second_stdout = h.run_seed(20261228)
+    assert second_stdout == stdout
+    assert sqlite_counts(second_path) == counts
+    assert hashlib.sha256(db_path.read_bytes()).hexdigest() == hashlib.sha256(
+        second_path.read_bytes()
+    ).hexdigest(), "two fresh fixed-seed databases must be identical"
+
+    connection = sqlite3.connect(second_path)
+    try:
+        connection.execute(
+            """INSERT INTO holds
+               (hold_code, idempotency_key, fingerprint, event_id, zone_id, quantity,
+                status, client_type, remaining_after, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                "H-DUMMY",
+                "dummy-key",
+                "v1:1:1:1",
+                1,
+                1,
+                1,
+                "held",
+                "desktop",
+                19,
+                "2026-01-01T00:00:00Z",
+            ),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+    assert sqlite_counts(second_path)["holds"] == 1
+    reseeded_path, reseed_stdout = h.run_seed(20261228, db_path=second_path)
+    assert reseeded_path == second_path and reseed_stdout == stdout
+    assert sqlite_counts(second_path) == counts, "re-seeding must clear holds and reproduce counts"
+
     with h.server() as client:
         health = client.get("/healthz")
         assert_status(health, 200, "healthz")
@@ -54,7 +92,8 @@ def r03(h):
 
 @register("r04_hold_weak_retry_and_concurrency", "弱网同键重试只扣一次与多端并发不超卖", "regression")
 def r04(h):
-    with h.server() as client:
+    db_path = h.fresh_db("restart")
+    with h.server(db_path) as client:
         before = client.get(
             "/api/v1/events/1/seat-zones?limit=1",
             headers={"X-Client-Type": "desktop"},
@@ -156,3 +195,29 @@ def r04(h):
         )
         assert_status(remaining, 200, "zone after concurrency")
         assert remaining.json()["items"][1]["available"] == 0
+
+        final_zones = client.get(
+            "/api/v1/events/1/seat-zones?limit=3",
+            headers={"X-Client-Type": "desktop"},
+        )
+        assert_status(final_zones, 200, "final zones before restart")
+        final_available = [item["available"] for item in final_zones.json()["items"]]
+        first_hold_body = first.body
+
+    with h.server(db_path) as client:
+        restarted = client.get(
+            "/api/v1/events/1/seat-zones?limit=3",
+            headers={"X-Client-Type": "desktop"},
+        )
+        assert_status(restarted, 200, "zones after restart")
+        assert [item["available"] for item in restarted.json()["items"]] == final_available
+        replay = client.post("/api/v1/holds", json_body=body, headers=headers)
+        assert_status(replay, 201, "same-key replay after restart")
+        assert replay.body == first_hold_body
+        assert replay.header("Idempotent-Replayed") == "true"
+        after_replay = client.get(
+            "/api/v1/events/1/seat-zones?limit=3",
+            headers={"X-Client-Type": "desktop"},
+        )
+        assert_status(after_replay, 200, "zones after restart replay")
+        assert [item["available"] for item in after_replay.json()["items"]] == final_available

@@ -24,6 +24,8 @@ def m01(h):
             headers={"X-Client-Type": "mobile"},
         )
         assert_status(summary, 200, "mobile events")
+        assert summary.header("X-Client-Type") == "mobile"
+        assert summary.header("X-API-Version") == "v2"
         assert len(summary.body) <= 4096, len(summary.body)
         payload = summary.json()
         assert_exact_keys(payload, EVENT_PAGE_KEYS, "mobile events page")
@@ -44,6 +46,13 @@ def m01(h):
         for key in ("id", "code", "name", "venue", "starts_at", "status", "seat_zone_count", "available_seats", "price_min_minor", "currency"):
             assert first_mobile[key] == first_desktop[key], key
 
+        default_events = client.get(
+            "/api/v1/events", headers={"X-Client-Type": "mobile"}
+        )
+        assert_status(default_events, 200, "mobile default event limit")
+        assert default_events.json()["limit"] == 10
+        assert len(default_events.json()["items"]) == 10
+
 
 @register("m02_mobile_zone_summary", "移动端座位区摘要：裁剪字段、页上限与字节预算", "mobile")
 def m02(h):
@@ -53,6 +62,7 @@ def m02(h):
             headers={"X-Client-Type": "mobile"},
         )
         assert_status(summary, 200, "mobile zones")
+        assert summary.header("X-Client-Type") == "mobile"
         assert len(summary.body) <= 4096, len(summary.body)
         payload = summary.json()
         assert_exact_keys(payload, ZONE_PAGE_KEYS, "mobile zone page")
@@ -74,6 +84,14 @@ def m02(h):
         first_desktop = desktop.json()["items"][0]
         for key in ("id", "event_id", "code", "section", "available", "price_minor", "currency"):
             assert first_mobile[key] == first_desktop[key], key
+
+        default_zones = client.get(
+            "/api/v1/events/1/seat-zones", headers={"X-Client-Type": "mobile"}
+        )
+        assert_status(default_zones, 200, "mobile default zone limit")
+        assert len(default_zones.body) <= 4096
+        assert default_zones.json()["limit"] == 10
+        assert len(default_zones.json()["items"]) == 10
 
 
 @register("m03_three_client_cursor_consistency", "桌面/手机/Web 同 limit 游标与 ID 序列一致", "mobile")

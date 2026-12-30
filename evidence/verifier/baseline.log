@@ -4,27 +4,24 @@ python=3.13.18 sqlite3=3.55.0 platform=Windows-11-10.0.26300-SP0
 RUN  d01_desktop_event_contract  桌面端事件契约：全字段、排序与值域
 FAIL d01_desktop_event_contract  桌面端事件契约：全字段、排序与值域
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
   File "<REPO>\verifier\cases_desktop.py", line 30, in d01
-    assert_exact_keys(payload, EVENT_PAGE_KEYS, "events page")
-    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 329, in assert_exact_keys
-    assert set(item) == expected, f"{context}: keys={sorted(item)} want={sorted(expected)}"
-           ^^^^^^^^^^^^^^^^^^^^^
-AssertionError: events page: keys=['items', 'limit', 'total'] want=['api_version', 'client', 'items', 'limit', 'next_cursor', 'total']
+    assert response.header("X-Client-Type") == "desktop"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
 
 RUN  d02_desktop_event_cursor  桌面端事件游标完整滚动 30 场
 FAIL d02_desktop_event_cursor  桌面端事件游标完整滚动 30 场
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_desktop.py", line 58, in d02
+  File "<REPO>\verifier\cases_desktop.py", line 61, in d02
     assert_exact_keys(payload, EVENT_PAGE_KEYS, "desktop page")
     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 329, in assert_exact_keys
+  File "<REPO>\verifier\harness.py", line 399, in assert_exact_keys
     assert set(item) == expected, f"{context}: keys={sorted(item)} want={sorted(expected)}"
            ^^^^^^^^^^^^^^^^^^^^^
 AssertionError: desktop page: keys=['items', 'limit', 'total'] want=['api_version', 'client', 'items', 'limit', 'next_cursor', 'total']
@@ -32,13 +29,13 @@ AssertionError: desktop page: keys=['items', 'limit', 'total'] want=['api_versio
 RUN  d03_desktop_seat_zone_contract  桌面端座位区契约：全字段与首屏
 FAIL d03_desktop_seat_zone_contract  桌面端座位区契约：全字段与首屏
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_desktop.py", line 81, in d03
+  File "<REPO>\verifier\cases_desktop.py", line 84, in d03
     assert_status(response, 200, "desktop seat zones")
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 322, in assert_status
+  File "<REPO>\verifier\harness.py", line 392, in assert_status
     assert response.status == expected, (
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: desktop seat zones: status=501, want 200; body={"error":{"code":"not_implemented","message":"seat-zone projection is not implemented yet"}}
@@ -46,13 +43,13 @@ AssertionError: desktop seat zones: status=501, want 200; body={"error":{"code":
 RUN  d04_desktop_seat_zone_cursor  桌面端座位区游标完整滚动 400 个
 FAIL d04_desktop_seat_zone_cursor  桌面端座位区游标完整滚动 400 个
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_desktop.py", line 110, in d04
+  File "<REPO>\verifier\cases_desktop.py", line 114, in d04
     assert_status(response, 200, f"desktop zone page {page_number}")
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 322, in assert_status
+  File "<REPO>\verifier\harness.py", line 392, in assert_status
     assert response.status == expected, (
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: desktop zone page 0: status=501, want 200; body={"error":{"code":"not_implemented","message":"seat-zone projection is not implemented yet"}}
@@ -60,13 +57,13 @@ AssertionError: desktop zone page 0: status=501, want 200; body={"error":{"code"
 RUN  d05_desktop_query_validation  桌面端查询与客户端头错误路径
 FAIL d05_desktop_query_validation  桌面端查询与客户端头错误路径
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_desktop.py", line 144, in d05
+  File "<REPO>\verifier\cases_desktop.py", line 148, in d05
     assert_status(bad_cursor, 400, "bad cursor")
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 322, in assert_status
+  File "<REPO>\verifier\harness.py", line 392, in assert_status
     assert response.status == expected, (
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: bad cursor: status=200, want 400; body={"items":[{"code":"EV-0001","id":1,"name":"青岚体育中心·春夜音乐会 01","starts_at":"2027-01-05T19:00:00Z","status":"on_sale","venue":"青岚体育中心"},{"code":"EV-0002","id":2,"name":"星港演艺中心·城市光影秀 01","starts_at":"2027-01-16T22:00:00Z","status":"on_sale","venue":"星港演艺中心"},{"code":"EV-0003","id":3,"name":"云桥大剧院·经典戏剧季 01","starts_at":"2027-01-28T01:00:00Z","status":"on_sale","venue":"云桥大剧院"},{"code":"EV-0004","id":4,"name":"长风竞技场·青春偶像夜 01","starts_at":"2027-02-08T04:00:00Z","status":"on_sale","venue":"长风竞技场"},{"code
@@ -74,27 +71,24 @@ AssertionError: bad cursor: status=200, want 400; body={"items":[{"code":"EV-000
 RUN  m01_mobile_event_summary  移动端事件摘要：裁剪字段、页上限与 4096 字节预算
 FAIL m01_mobile_event_summary  移动端事件摘要：裁剪字段、页上限与 4096 字节预算
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_mobile.py", line 29, in m01
-    assert_exact_keys(payload, EVENT_PAGE_KEYS, "mobile events page")
-    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 329, in assert_exact_keys
-    assert set(item) == expected, f"{context}: keys={sorted(item)} want={sorted(expected)}"
-           ^^^^^^^^^^^^^^^^^^^^^
-AssertionError: mobile events page: keys=['items', 'limit', 'total'] want=['api_version', 'client', 'items', 'limit', 'next_cursor', 'total']
+  File "<REPO>\verifier\cases_mobile.py", line 27, in m01
+    assert summary.header("X-Client-Type") == "mobile"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
 
 RUN  m02_mobile_zone_summary  移动端座位区摘要：裁剪字段、页上限与字节预算
 FAIL m02_mobile_zone_summary  移动端座位区摘要：裁剪字段、页上限与字节预算
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_mobile.py", line 55, in m02
+  File "<REPO>\verifier\cases_mobile.py", line 64, in m02
     assert_status(summary, 200, "mobile zones")
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 322, in assert_status
+  File "<REPO>\verifier\harness.py", line 392, in assert_status
     assert response.status == expected, (
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: mobile zones: status=501, want 200; body={"error":{"code":"not_implemented","message":"seat-zone projection is not implemented yet"}}
@@ -102,10 +96,10 @@ AssertionError: mobile zones: status=501, want 200; body={"error":{"code":"not_i
 RUN  m03_three_client_cursor_consistency  桌面/手机/Web 同 limit 游标与 ID 序列一致
 FAIL m03_three_client_cursor_consistency  桌面/手机/Web 同 limit 游标与 ID 序列一致
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_mobile.py", line 95, in m03
+  File "<REPO>\verifier\cases_mobile.py", line 113, in m03
     assert payload["client"] == client_type
            ~~~~~~~^^^^^^^^^^
 KeyError: 'client'
@@ -113,10 +107,10 @@ KeyError: 'client'
 RUN  m04_mobile_v1_summary  移动端 v1 降级摘要：价格字符串、字节预算与字段集合
 FAIL m04_mobile_v1_summary  移动端 v1 降级摘要：价格字符串、字节预算与字段集合
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_mobile.py", line 143, in m04
+  File "<REPO>\verifier\cases_mobile.py", line 161, in m04
     assert events.header("X-API-Version") == "v1"
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError
@@ -124,10 +118,10 @@ AssertionError
 RUN  m05_mobile_all_pages_budget  移动端完整翻页每页均不超 4096 字节
 FAIL m05_mobile_all_pages_budget  移动端完整翻页每页均不超 4096 字节
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_mobile.py", line 179, in m05
+  File "<REPO>\verifier\cases_mobile.py", line 197, in m05
     assert payload["limit"] <= 10
            ^^^^^^^^^^^^^^^^^^^^^^
 AssertionError
@@ -135,27 +129,24 @@ AssertionError
 RUN  w01_web_event_contract_and_cors  Web 端事件读取：完整字段与 CORS 响应头
 FAIL w01_web_event_contract_and_cors  Web 端事件读取：完整字段与 CORS 响应头
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_web.py", line 24, in w01
-    assert_exact_keys(payload, EVENT_PAGE_KEYS, "web events page")
-    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 329, in assert_exact_keys
-    assert set(item) == expected, f"{context}: keys={sorted(item)} want={sorted(expected)}"
-           ^^^^^^^^^^^^^^^^^^^^^
-AssertionError: web events page: keys=['items', 'limit', 'total'] want=['api_version', 'client', 'items', 'limit', 'next_cursor', 'total']
+  File "<REPO>\verifier\cases_web.py", line 25, in w01
+    assert response.header("X-Client-Type") == "web"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
 
 RUN  w02_web_preflight_get  Web 端 GET 预检：204、方法、允许头与缓存时长
 FAIL w02_web_preflight_get  Web 端 GET 预检：204、方法、允许头与缓存时长
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_web.py", line 47, in w02
+  File "<REPO>\verifier\cases_web.py", line 85, in w02
     assert_status(response, 204, "web preflight get")
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 322, in assert_status
+  File "<REPO>\verifier\harness.py", line 392, in assert_status
     assert response.status == expected, (
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: web preflight get: status=405, want 204; body=Method Not Allowed
@@ -164,13 +155,13 @@ AssertionError: web preflight get: status=405, want 204; body=Method Not Allowed
 RUN  w03_web_preflight_post_and_origin_guard  Web 端 POST 预检与非法 Origin 拒绝
 FAIL w03_web_preflight_post_and_origin_guard  Web 端 POST 预检与非法 Origin 拒绝
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_web.py", line 71, in w03
+  File "<REPO>\verifier\cases_web.py", line 109, in w03
     assert_status(accepted, 204, "web preflight post")
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 322, in assert_status
+  File "<REPO>\verifier\harness.py", line 392, in assert_status
     assert response.status == expected, (
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: web preflight post: status=405, want 204; body=Method Not Allowed
@@ -179,13 +170,13 @@ AssertionError: web preflight post: status=405, want 204; body=Method Not Allowe
 RUN  w04_web_hold_post_cors  Web 端提交 hold：CORS 与 hold 返回结构
 FAIL w04_web_hold_post_cors  Web 端提交 hold：CORS 与 hold 返回结构
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_web.py", line 109, in w04
+  File "<REPO>\verifier\cases_web.py", line 147, in w04
     assert_status(missing_key, 400, "missing idempotency key")
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 322, in assert_status
+  File "<REPO>\verifier\harness.py", line 392, in assert_status
     assert response.status == expected, (
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: missing idempotency key: status=501, want 400; body={"error":{"code":"not_implemented","message":"hold idempotency is not implemented yet"}}
@@ -193,13 +184,13 @@ AssertionError: missing idempotency key: status=501, want 400; body={"error":{"c
 RUN  w05_web_disallowed_origin_get  Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头
 FAIL w05_web_disallowed_origin_get  Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_web.py", line 234, in w05
+  File "<REPO>\verifier\cases_web.py", line 308, in w05
     assert_status(denied, 403, "web denied get")
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 322, in assert_status
+  File "<REPO>\verifier\harness.py", line 392, in assert_status
     assert response.status == expected, (
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: web denied get: status=200, want 403; body={"items":[{"code":"EV-0001","id":1,"name":"青岚体育中心·春夜音乐会 01","starts_at":"2027-01-05T19:00:00Z","status":"on_sale","venue":"青岚体育中心"}],"limit":1,"total":30}
@@ -207,10 +198,10 @@ AssertionError: web denied get: status=200, want 403; body={"items":[{"code":"EV
 RUN  v01_default_and_explicit_v2  版本缺省与显式 v2 协商
 FAIL v01_default_and_explicit_v2  版本缺省与显式 v2 协商
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_version_cache.py", line 29, in v01
+  File "<REPO>\verifier\cases_version_cache.py", line 30, in v01
     assert default.header("X-API-Version") == "v2"
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError
@@ -218,10 +209,10 @@ AssertionError
 RUN  v02_v1_event_downgrade  v1 事件结构：价格字符串与 v2 数值一致
 FAIL v02_v1_event_downgrade  v1 事件结构：价格字符串与 v2 数值一致
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_version_cache.py", line 51, in v02
+  File "<REPO>\verifier\cases_version_cache.py", line 52, in v02
     assert v1.header("X-API-Version") == "v1"
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError
@@ -229,13 +220,13 @@ AssertionError
 RUN  v03_v1_seat_zone_downgrade  v1 座位区结构：桌面与移动端价格字符串一致
 FAIL v03_v1_seat_zone_downgrade  v1 座位区结构：桌面与移动端价格字符串一致
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_version_cache.py", line 74, in v03
+  File "<REPO>\verifier\cases_version_cache.py", line 75, in v03
     assert_status(desktop_v1, 200, "desktop v1 zones")
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 322, in assert_status
+  File "<REPO>\verifier\harness.py", line 392, in assert_status
     assert response.status == expected, (
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: desktop v1 zones: status=501, want 200; body={"error":{"code":"not_implemented","message":"seat-zone projection is not implemented yet"}}
@@ -243,13 +234,13 @@ AssertionError: desktop v1 zones: status=501, want 200; body={"error":{"code":"n
 RUN  v04_unsupported_version  未知 API 版本返回 400 与 supported 列表
 FAIL v04_unsupported_version  未知 API 版本返回 400 与 supported 列表
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_version_cache.py", line 110, in v04
+  File "<REPO>\verifier\cases_version_cache.py", line 128, in v04
     assert_status(response, 400, version)
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 322, in assert_status
+  File "<REPO>\verifier\harness.py", line 392, in assert_status
     assert response.status == expected, (
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: v3: status=200, want 400; body={"items":[{"code":"EV-0001","id":1,"name":"青岚体育中心·春夜音乐会 01","starts_at":"2027-01-05T19:00:00Z","status":"on_sale","venue":"青岚体育中心"}],"limit":1,"total":30}
@@ -257,24 +248,24 @@ AssertionError: v3: status=200, want 400; body={"items":[{"code":"EV-0001","id":
 RUN  c01_web_etag_304  Web 强 ETag、304 空体、CORS 保留与弱比较
 FAIL c01_web_etag_304  Web 强 ETag、304 空体、CORS 保留与弱比较
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_version_cache.py", line 125, in c01
-    assert re.fullmatch(r'"[0-9a-f]{64}"', etag), etag
-           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<REPO>\verifier\cases_version_cache.py", line 142, in c01
+    assert response.header("X-Client-Type") == "web"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError
 
 RUN  c02_client_version_etag_isolation  客户端与版本的 ETag 隔离、旧 ETag 不复用
 FAIL c02_client_version_etag_isolation  客户端与版本的 ETag 隔离、旧 ETag 不复用
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_version_cache.py", line 171, in c02
+  File "<REPO>\verifier\cases_version_cache.py", line 191, in c02
     "desktop_v2": events("desktop", "v2"),
                   ~~~~~~^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\cases_version_cache.py", line 167, in events
+  File "<REPO>\verifier\cases_version_cache.py", line 187, in events
     assert etag
            ^^^^
 AssertionError
@@ -282,13 +273,13 @@ AssertionError
 RUN  c03_etag_invalidation_after_hold  hold 后座位区与事件 ETag 失效并反映余量
 FAIL c03_etag_invalidation_after_hold  hold 后座位区与事件 ETag 失效并反映余量
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_version_cache.py", line 204, in c03
+  File "<REPO>\verifier\cases_version_cache.py", line 259, in c03
     assert_status(zone_before, 200, "zone before hold")
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 322, in assert_status
+  File "<REPO>\verifier\harness.py", line 392, in assert_status
     assert response.status == expected, (
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: zone before hold: status=501, want 200; body={"error":{"code":"not_implemented","message":"seat-zone projection is not implemented yet"}}
@@ -300,10 +291,10 @@ PASS r02_basic_event_list_regression  基础事件列表：limit 20 返回 20/30
 RUN  r03_v1_legacy_regression  v1 旧客户端事件读取保持兼容
 FAIL r03_v1_legacy_regression  v1 旧客户端事件读取保持兼容
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_regression.py", line 48, in r03
+  File "<REPO>\verifier\cases_regression.py", line 86, in r03
     assert response.header("X-API-Version") == "v1"
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError
@@ -311,13 +302,13 @@ AssertionError
 RUN  r04_hold_weak_retry_and_concurrency  弱网同键重试只扣一次与多端并发不超卖
 FAIL r04_hold_weak_retry_and_concurrency  弱网同键重试只扣一次与多端并发不超卖
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 353, in run_all
+  File "<REPO>\verifier\harness.py", line 437, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
-  File "<REPO>\verifier\cases_regression.py", line 62, in r04
+  File "<REPO>\verifier\cases_regression.py", line 101, in r04
     assert_status(before, 200, "zone before retry")
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 322, in assert_status
+  File "<REPO>\verifier\harness.py", line 392, in assert_status
     assert response.status == expected, (
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: zone before retry: status=501, want 200; body={"error":{"code":"not_implemented","message":"seat-zone projection is not implemented yet"}}

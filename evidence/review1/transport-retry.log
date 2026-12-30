@@ -1,0 +1,5 @@
+﻿RETRY GET /probe after RemoteDisconnected: Remote end closed connection without response
+status 200
+body {"attempt": 2}
+server_attempts 2
+TRANSPORT_RETRY_OK
