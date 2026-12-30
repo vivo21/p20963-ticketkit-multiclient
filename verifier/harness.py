@@ -89,6 +89,24 @@ def free_port() -> int:
         return int(sock.getsockname()[1])
 
 
+def unlink_when_released(path: Path, timeout: float = 5.0) -> bool:
+    """Remove a temporary file, tolerating Windows handle-release lag.
+
+    The server process has already exited when this is called. Windows can
+    still report WinError 32 briefly while the kernel releases the SQLite
+    file handles, so cleanup failures must not be reported as test failures.
+    """
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            path.unlink(missing_ok=True)
+            return True
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.05)
+
+
 def find_go() -> str:
     configured = os.environ.get("GO_BIN")
     if configured:
@@ -205,7 +223,7 @@ class Harness:
                     process.wait(timeout=3)
             if process.stderr:
                 process.stderr.close()
-            db_path.unlink(missing_ok=True)
+            unlink_when_released(db_path)
 
     def run_seed(self, seed: int = 20261228) -> tuple[Path, str]:
         db_path = self.tmp_root / f"seed-{uuid.uuid4().hex}.db"
