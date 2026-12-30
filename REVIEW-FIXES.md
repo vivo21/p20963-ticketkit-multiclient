@@ -5,13 +5,15 @@
 - 本轮修复提交：G=`f562b61accbd347203a039d63f92461fe5f7a303`
 - 说明：本文件记录“缺陷 → 修改 → 测试证据”，不修改审查报告。来源条款缺陷仍为外部阻塞，未声称已解决。
 
+> 后续：独立审查第 2 轮指出缺陷 5 的传输根因仍未解决；已在提交 I=`bcab36b676a2ab484d9bd212f2b173d3c78db47e` 将服务端 `WriteTimeout` 提升到 60s，并把 verifier 默认改为严格无重试。第 2 轮处置与严格无重试复验见 `REVIEW-FIXES-ROUND2.md` 与 `EVIDENCE.md` 第 10 节。
+
 | # | 审查缺陷 | 处置 | 回归/证据 |
 |---|---|---|---|
 | 1 | 平台来源条款未满足（high） | **未解决**：未取得买家/平台书面豁免，也不能伪造真实项目/资深工程师来源；`SOURCES.md` 明确标注未满足 | 需要书面豁免或重建来源；仍为阻塞 |
 | 2 | hold 字段类型错误返回 400 `invalid_json`（high） | 已修复参考解、第二实现与三类规避；区分 400 JSON 错误与 422 字段校验 | 旧 hold 变体 `w04` 0/1 fail；修复后参考/替代 26/26 |
 | 3 | verifier 断言 TASK 未定义的 `invalid_query`（high） | 删除精确错误码断言，只断言 HTTP 400 与统一错误对象 | 合规 `invalid_limit` 变体新 verifier 26/26；旧 verifier 为 25/26（审查记录） |
 | 4 | Web v1/v2 座位区漏测及 TASK 明文覆盖不足（high） | 26 例不变内新增 Web 座位区、hold 校验、默认值、头回写、归一化、重启持久化、种子确定性、CORS Allow-Headers 等断言 | Web `notes` 泄漏变体旧 verifier 26/26、新 verifier 24/26（w01、v03 fail） |
-| 5 | 偶发 20s 超时/`RemoteDisconnected`（medium） | 超时 30s；传输层一次受控重试；`RETRY` 日志；服务端 stderr 捕获；保留 SQLite 句柄释放等待 | `evidence/review1/transport-retry.log`；连续矩阵 reference 3/3、alternative 3/3、evade-1 5/5，无 `RETRY` |
+| 5 | 偶发 20s 超时/`RemoteDisconnected`（medium） | 第 1 轮先做 30s 超时、一次受控重试与 stderr 诊断；第 2 轮根因修复见 `REVIEW-FIXES-ROUND2.md` | 第 1 轮连续矩阵 reference 3/3、alternative 3/3、evade-1 5/5，其中 alternative-2 与 evade-1-3 各一次 `RETRY`；第 2 轮严格无重试复验通过 |
 
 ## 1. 来源条款（未解决）
 
@@ -52,7 +54,7 @@ new verifier: SUMMARY passed=26 failed=0 total_run=26
 
 - `w01`：Web v2 座位区精确字段集（无 `notes`）、默认 limit 25、CORS、`X-Client-Type`。
 - `v03`：Web v1 座位区精确字段集（无 `notes`/`currency`/`price_minor`）、两位小数价格。
-- `c02`：6 个事件视图和 5 个座位区视图的客户端/版本 ETag 隔离与旧 ETag 不复用。
+- `c02`：6 个事件视图和 6 个座位区视图的客户端/版本 ETag 隔离与旧 ETag 不复用（第 2 轮补 `mobile_v1` 座位区）。
 - `w04`：hold 缺失/类型错误/null/越界 422，多余 JSON 400，`Location` 存在。
 - `d05`：默认客户端 desktop、客户端大小写/首尾空白归一化、桌面默认 limit 50。
 - `m01`/`m02`：移动默认 limit 10。
@@ -71,12 +73,12 @@ FAIL v03_v1_seat_zone_downgrade
 
 修复后：reference/alternative 26/26；evade-1 因新增 Web 座位区检查为 19/26（m01、m02、m04、m05、w01、v03、r03）。ETag 生成也已纳入客户端/版本上下文，避免不同视图在字节相同情况下共享 ETag。
 
-## 5. 连接瞬态（已缓解并保留诊断）
+## 5. 连接瞬态（第 1 轮历史：已缓解并保留诊断；第 2 轮已完成根因修复）
 
 旧证据中的 v04 20 秒 `TimeoutError` 与 w04 `RemoteDisconnected` 未能在后续复现具体根因；旧 harness 没有受控重试且未保留服务端 stderr。现在：
 
 - 单请求超时 20s → 30s。
-- `TimeoutError`/`ConnectionError`/`http.client.HTTPException` 仅重试一次，并打印 `RETRY` 行；带 idempotency key 的 hold POST 重放安全。
+- 第 1 轮历史：`TimeoutError`/`ConnectionError`/`http.client.HTTPException` 仅重试一次，并打印 `RETRY` 行；带 idempotency key 的 hold POST 重放安全。第 2 轮已改为默认严格无重试，重试只保留为显式诊断自测。
 - 服务端 stderr 写入临时文件，最终传输失败时附带脱敏尾部。
 - 保留 Windows 临时 SQLite 文件句柄释放等待。
 

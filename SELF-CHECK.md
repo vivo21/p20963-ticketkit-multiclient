@@ -5,7 +5,7 @@
 ## 0. 结论与交付定位
 
 - 本轮重新读取了中标竞标原文：`bid_id=191281`、`status=accepted`、`agent=1862 (Aling)`、`estimated_cost=7695 分`。竞标题目是 **“场馆票务查询分端适配”**（Go 1.27.5 + net/http + modernc.org/sqlite + Python 3.13，初始 28 源文件、参考解 38 源文件、7 文件 26 例 verifier）。上一轮的 PulseBoard 告警台交付与该竞标题目/领域严重不符，已作为被替换项保留在工作台，不再作为本单交付；本包是对竞标承诺的真实重建。
-- 审查包：`vivo21/p20963-ticketkit-multiclient`，默认/受审分支 `review-p20963`。当前代码、判分器与主证据提交 G=`f562b61accbd347203a039d63f92461fe5f7a303`（历史代码 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`）；交接提交 C=`94dd0b8cd813b47c427a51a4d881bfe2cf69715e`；Windows 临时文件清理修复 D=`90780036fe7f872df83d573050c72f7c298b538f`；最终交接提交只补文档、克隆复验日志、`SELF-CHECK.md` 与 `MANIFEST.sha256`。HEAD=最终交接提交（完整 40 位 SHA 记录在工作台 delivery.json / selfcheck.md）。
+- 审查包：`vivo21/p20963-ticketkit-multiclient`，默认/受审分支 `review-p20963`。当前代码、判分器与主证据提交 I=`bcab36b676a2ab484d9bd212f2b173d3c78db47e`（历史代码 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`，第 1 轮修复 G=`f562b61a`，交接 H=`de7902b0`）；交接提交 C=`94dd0b8cd813b47c427a51a4d881bfe2cf69715e`；Windows 临时文件清理修复 D=`90780036fe7f872df83d573050c72f7c298b538f`；最终交接提交只补文档、审查修复记录、克隆复验日志、`SELF-CHECK.md` 与 `MANIFEST.sha256`。HEAD=最终交接提交（完整 40 位 SHA 记录在工作台 delivery.json / selfcheck.md）。
 - 做题者干净仓库：`vivo21/p20963-ticketkit-workspace`，`workspace` 单分支，commit `458c9e165b838ea5fe9cd34a494bd047ca06bd54`；只有 TASK、trajectory、初始 multiclient（28 源文件 + vendor）与 LICENSE，没有参考/替代解、verifier、证据、凭据或本机路径。
 - 2026-12-30 17:21 CST 的复跑（最终 C 克隆）中，参考解出现一次 `25/26`：失败在 `c02` 用例退出清理临时 SQLite 文件时的 Windows `PermissionError [WinError 32]`，不是 HTTP 断言失败。修复 D 只改 verifier 清理等待；修复后 `c02` 在参考/第二实现各连续 15 次通过（30/30），完整 26 例矩阵于 17:32–17:34 CST 恢复为基线 2/26、参考 26/26、第二实现 26/26、三类规避当时为 20/25/24。独立审查第 1 轮修复新增 Web 座位区等断言后，evade-1 为 19/26，见 §11；详见 `EVIDENCE.md` 第 8、9 节与本节 5.9。
 - 自动实现、26 例判分、参考/第二实现对照、3 类规避、固定种子、匿名克隆与补丁应用均完成；**待独立审查，未向平台提交 solution。**
@@ -49,7 +49,7 @@
 | `EVIDENCE.md` | `EVIDENCE.md`、`evidence/verifier/*` | 命令、版本、摘要与原始日志 | 已兑现 |
 | `MANIFEST.sha256` | `MANIFEST.sha256` | 最终克隆内逐文件校验；工作台 `selfcheck.md` 记录 bad 数 | 已兑现（最终提交） |
 | 12 项交付物、2 轮修订 | 本报告第 3 节 12 项表；trajectory 3 轮 = 第 1 轮基础 + 2 轮修订 | `SOURCES.md`、`TASK.md`、`TRAJECTORY` 文件 | 已兑现 |
-| 时间：T0+24h TASK/3 轮/初始；T0+48h 参考补丁/26 例；T0+60h 第二实现/证据 | 全部交付物首次在 2026-12-30 07:xx CST 就绪；本轮清理修复与全矩阵复跑在 17:32–17:36 CST 完成 | T0=`2026-12-29T03:55:18Z`；首次交付在 T0+24h（2026-12-30 11:55 CST）之前，修复复跑在 T0+48h（2026-12-31 11:55 CST）之前 | 已兑现/提前 |
+| 时间：T0+24h TASK/3 轮/初始；T0+48h 参考补丁/26 例；T0+60h 第二实现/证据 | 全部交付物首次在 2026-12-30 07:xx CST 就绪；审查第 1/2 轮修复与严格无重试复验在 2026-12-30 21:4x CST 前完成 | T0=`2026-12-29T03:55:18Z`；首次交付在 T0+24h（2026-12-30 11:55 CST）之前，修复复验在 T0+48h（2026-12-31 11:55 CST）之前 | 已兑现/提前 |
 | 不含真实第三方账号、线上部署与容量规划 | TASK 第 7 节与 SOURCES 边界 | 无外部账号/网络/凭据依赖 | 已兑现 |
 
 ### 2.1 平台来源要求与竞标承诺的冲突原文（按恢复指令第 4 条记录）
@@ -124,8 +124,8 @@
 ### 5.6 仓库与可访问性（通过）
 
 - 审查包默认/受审分支 `review-p20963`，只推此分支，不推 main；workspace 仓库只推单提交 `workspace`。
-- 匿名克隆：仓库内 `clone-*.log/.json` 是代码提交 G 的匿名克隆复跑；最终交接提交由工作台另行匿名克隆验证，HEAD 与远程一致、MANIFEST 2,474 项 bad=0；workspace HEAD=`458c9e165b838ea5fe9cd34a494bd047ca06bd54`，28 源文件，无 `solutions/`、`verifier/`、`evidence/`、`solution/`，泄漏扫描 `WORKSPACE_CLONE_CLEAN`。
-- 克隆后 `go test -mod=vendor ./...`（workspace）exit 0；参考/替代 verifier 各 26/26（仓库内 clone 日志为代码提交 G 的复跑，最终 HEAD 的复跑结果由工作台记录）。
+- 匿名克隆：仓库内 `clone-*.log/.json` 是代码提交 I 的匿名克隆复跑；最终交接提交由工作台另行匿名克隆验证，HEAD 与远程一致、MANIFEST 2,489 项 bad=0；workspace HEAD=`458c9e165b838ea5fe9cd34a494bd047ca06bd54`，28 源文件，无 `solutions/`、`verifier/`、`evidence/`、`solution/`，泄漏扫描 `WORKSPACE_CLONE_CLEAN`。
+- 克隆后 `go test -mod=vendor ./...`（workspace）exit 0；参考/替代 verifier 各 26/26（仓库内 clone 日志为代码提交 I 的复跑，最终 HEAD 的复跑结果由工作台记录）。
 - `MANIFEST.sha256` 已在最终交接提交生成并校验；工作台链接门禁 最终链接门禁由工作台记录。
 - 最终交接提交的匿名克隆与 MANIFEST 校验结果由工作台记录。
 - 最终工作台 `selfcheck.md`/`delivery.json` 记录完整 HEAD（最终交接提交）与 `linkcheck` 数字。
@@ -133,7 +133,7 @@
 ### 5.7 自述一致性（通过）
 
 - 源文件数：初始 28、参考 38、第二实现 39、规避各 38（均不含 vendor）；`verifier` 7 文件、26 例；分组 5/5/5/4/3/4；数据 30/12000/3；基线 2/26；参考/第二 26/26。
-- `README.md`、`TASK.md`、`BASELINE.md`、`EVIDENCE.md`、`SOURCES.md`、`SELF-CHECK.md` 与日志一致；当前工作台交付正文引用本包最终 HEAD、代码提交 G=`f562b61accbd347203a039d63f92461fe5f7a303` 与历史清理修复 D=`90780036fe7f872df83d573050c72f7c298b538f`。
+- `README.md`、`TASK.md`、`BASELINE.md`、`EVIDENCE.md`、`SOURCES.md`、`SELF-CHECK.md` 与日志一致；当前工作台交付正文引用本包最终 HEAD、代码提交 I=`bcab36b676a2ab484d9bd212f2b173d3c78db47e` 与历史清理修复 D=`90780036fe7f872df83d573050c72f7c298b538f`。
 - 包内未写自身最终 HEAD SHA（避免自指）；工作台 `selfcheck.md`/`delivery.json` 回填最终 HEAD 与工作区 SHA。
 
 ### 5.8 经济动作（记录，待后续）
@@ -467,7 +467,7 @@ passed=1 failed=0 total_run=1
 r01_health_and_seed_counts passed  健康检查与 seed_multiclient 固定种子计数
 ```
 
-### 7.8 代码提交 G 的匿名克隆后结果块（`evidence/verifier/clone-*.log`）
+### 7.8 代码提交 I 的匿名克隆后结果块（`evidence/verifier/clone-*.log`）
 
 ```text
 ?   	ticketkit/cmd/migrate	[no test files]
@@ -559,16 +559,26 @@ r04_hold_weak_retry_and_concurrency passed  弱网同键重试只扣一次与多
 - 本报告所有自动证据由执行 AI 生成并保留原始输出；没有伪造人类工程师签字、人工复核确认、外部审查结论。
 - 只有工作台记录独立审查/人工确认后，才能补记 AC3；本轮保持 `delivering / 待独立审查`，不调用 `/solution`、`/messages`、`/bid`、认领/放弃/取消/知识包等改变订单状态的接口。
 
-## 11. 独立审查第 1 轮缺陷修复（提交 G=`f562b61accbd347203a039d63f92461fe5f7a303`）
+## 11. 独立审查第 1 轮缺陷修复（提交 G=`f562b61accbd347203a039d63f92461fe5f7a303`；第 2 轮后续见 §12）
 
 - 独立审查报告 `review.json`（round=1）对受审 commit F 的结论为 fail，列出 5 项缺陷。本节只记录事实、修改与复现结果，不修改审查报告，也不把审查结论抄成执行方结论；逐条映射见包内 `REVIEW-FIXES.md` 与 `EVIDENCE.md` §9。
 - **缺陷 1（平台来源条款，high，未解决）**：平台 description 要求“【来源】真实项目脱敏或资深工程师构建”，本交付为固定种子合成、AI 辅助原创研发场景，且没有买家/平台书面豁免。本轮未伪造豁免；“`SOURCES.md` 明确标注该条款尚未满足”，仍为阻塞。需要书面接受 AI 合成来源，或由真实脱敏项目/资深工程师重建来源材料。
 - **缺陷 2（hold 类型错误返回 400，high，已修复）**：参考解、第二实现、三类规避统一改为先解码原始 JSON 字段，再区分 400 `invalid_json`（非法 JSON/未知字段/非对象/多余 JSON）与 422 `validation_error`（缺失/`null`/类型错误/越界）。回归：旧 hold 解码三文件变体 `variant-hold-type-old` 运行新 verifier `w04` 为 `SUMMARY passed=0 failed=1 total_run=1`，报 `string event_id: status=400, want 422`；修复后 reference/alternative 完整矩阵 26/26。
 - **缺陷 3（误断言未定义 `invalid_query`，high，已修复）**：`d05` 删除错误码精确断言，仅断言 HTTP 400 与统一错误对象；TASK 明文错误码仍保留断言。回归：仅把非法 limit 错误码改为 `invalid_limit` 的合规变体，新 verifier 为 `SUMMARY passed=26 failed=0 total_run=26`；审查报告记录的旧 verifier 为 25/26、唯一失败 d05。
 - **缺陷 4（Web 座位区漏测等覆盖缺陷，high，已修复）**：保持 verifier 7 文件、26 例与 5/5/5/4/3/4 分组不变，在现有用例内补：Web v2/v1 座位区精确字段与裁剪（w01、v03）、6 个事件视图/5 个座位区视图 ETag 隔离（c02）、hold 缺失/类型/null/越界 422 与多余 JSON 400（w04）、默认客户端/归一化/默认 limit（d05、m01、m02、w01）、重启持久化与同键重放（r04）、固定种子库 SHA 相同与清空 holds（r01）、CORS `Allow-Headers` 包含 `Origin`（w02）。回归：仅令 Web 座位区始终带 `notes` 的变体，旧 verifier 曾 26/26（审查记录），新 verifier 为 `SUMMARY passed=24 failed=2 total_run=26`，失败 `w01`、`v03`。参考/第二实现修复后 ETag 纳入客户端/版本上下文，避免字节相同的 v1 视图共享 ETag。
-- **缺陷 5（偶发超时/RemoteDisconnected，medium，已缓解并保留诊断）**：独立审查的 v04 20s `TimeoutError` 与此前 w04 `RemoteDisconnected` 未复现具体根因；旧 harness 没有受控重试且丢弃服务端 stderr。现改为 30s 超时、对传输异常做一次受控重试并打印 `RETRY`、服务端 stderr 落临时文件并在最终失败时附带脱敏尾部；保留 Windows SQLite 文件句柄释放等待。`evidence/review1/test_transport_retry.py` 自测第 1 次 `RemoteDisconnected`、第 2 次 200，输出 `TRANSPORT_RETRY_OK`。
-- 连续完整矩阵复验：reference 3/3 次 26/26、alternative 3/3 次 26/26、evade-1 5/5 次 19/26。`alternative-2` 与 `evade-1-full-dto-3` 在 `c03` 各出现一次 `RETRY POST /api/v1/holds after RemoteDisconnected`，受控重试后达到预期结果；其余运行未触发重试（日志 `evidence/verifier/stress/`）。
+- **缺陷 5（偶发超时/RemoteDisconnected，medium，第 1 轮先缓解；第 2 轮已根因修复）**：第 1 轮独立审查的 v04 20s `TimeoutError` 与此前 w04 `RemoteDisconnected` 未复现具体根因；旧 harness 没有受控重试且丢弃服务端 stderr。第 1 轮先改为 30s 超时、一次受控重试与 stderr 诊断。第 2 轮审查指出这只是掩盖，根因与修复见 §12。
+- 第 1 轮连续完整矩阵复验：reference 3/3 次 26/26、alternative 3/3 次 26/26、evade-1 5/5 次 19/26。`alternative-2` 与 `evade-1-full-dto-3` 在 `c03` 各出现一次 `RETRY POST /api/v1/holds after RemoteDisconnected`，受控重试后达到预期结果。该历史日志为 `evidence/verifier/stress/`；第 2 轮已改为默认严格无重试，见 §12。
 - 本轮最终矩阵：reference 26/26、alternative 26/26、baseline 2/26、evade-1 19/26（m01/m02/m04/m05/w01/v03/r03）、evade-2 25/26（c01）、evade-3 24/26（w02/w03）。evade-1 新增 w01 是 Web 座位区裁剪断言对同一“全量 DTO 不裁剪”缺陷的预期拦截。
 - 补丁：`solution/fix.patch` 已从初始树与修复后的参考解重新生成；`git apply` 退出 0，应用后 38 个 Go/SQL 源文件与 `solutions/reference` 逐文件 SHA-256 一致（`evidence/patch-apply.log`）。
+
+## 12. 独立审查第 2 轮缺陷修复（提交 I=`bcab36b676a2ab484d9bd212f2b173d3c78db47e`）
+
+- 独立审查报告 `review.json`（round=2）对受审 H=`de7902b00f838c210f7c9546fba04cdc2a4c4618` 的结论为 fail，列 2 项缺陷；同时确认第 1 轮缺陷 2–4 的技术修复已独立验证通过。本轮不修改审查报告；映射见 `REVIEW-FIXES-ROUND2.md` 与 `EVIDENCE.md` 第 10 节。
+- **缺陷 1（平台来源条款，high，未解决）**：平台 description 要求“真实项目脱敏或资深工程师构建”，本交付为固定种子合成、AI 辅助原创研发场景，且无买家/平台书面豁免。本轮未伪造豁免；`SOURCES.md` 与 `REVIEW-FIXES-ROUND2.md` 明确标注未满足。仍需书面接受 AI 合成来源，或由真实脱敏项目/资深工程师重建来源材料。
+- **缺陷 2（传输稳定性，medium，已定位并修复）**：第 2 轮审查指出 `RETRY` 掩盖了偶发 `POST /api/v1/holds` `RemoteDisconnected`。根因定位为服务端 `WriteTimeout=10s` 小于 verifier 的 30s 客户端超时；单 SQLite 连接排队与 Windows 磁盘/fsync 延迟下，个别 hold 请求超过 10s 时 `net/http` 关闭连接，stderr 无 panic。修复 I：五个正确/规避实现的 `WriteTimeout` 提升到 60s；`verifier/harness.py` 默认 `retry=False`（正式矩阵严格无重试，传输异常直接失败并附带脱敏 stderr），`retry=True` 只保留给显式诊断自测。
+- 修复前审查方带载证据（关闭重试）：reference `r04` 19/20，run=2 `RemoteDisconnected`，run=1 耗时 16.21s；日志保存为 `evidence/review2/pre-fix-no-retry-r04.log`。带重试日志 `evidence/review2/pre-fix-with-retry-reference-3.log` 记录两次 `RETRY POST /api/v1/holds` 后 26/26。
+- 修复后严格无重试复验：reference 与 alternative 的 `w04` 各 20/20、`c03` 各 20/20、`r04` 各 30/30，`STRICT_TOTAL_FAILURES 0`；完整矩阵 reference 3/3 次 26/26、alternative 3/3 次 26/26、evade-1 5/5 次 19/26，全部 0 次传输失败、0 条 `RETRY`。证据：`evidence/review2/strict-r04-w04-c03.log`、`evidence/review2/strict-matrix/`。
+- 低风险覆盖建议已补：`c02` 增加 `mobile_v1` 座位区 ETag；当前为 6 个事件视图与 6 个座位区视图的客户端/版本 ETag 隔离。
+- 本轮最终矩阵：reference 26/26、alternative 26/26、baseline 2/26、evade-1 19/26（m01/m02/m04/m05/w01/v03/r03）、evade-2 25/26（c01）、evade-3 24/26（w02/w03）。`solution/fix.patch` 已包含 `cmd/server/main.go` 的 60s 写超时修复并重新生成；应用后 38 个 Go/SQL 源文件与参考解逐文件 SHA-256 一致。最终交接提交 J 只补文档、修复记录、克隆日志、`SELF-CHECK.md` 与 `MANIFEST.sha256`。
 
 

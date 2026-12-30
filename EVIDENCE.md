@@ -125,12 +125,12 @@ SUMMARY passed=1 failed=0 total_run=1
 
 ## 7. 仓库、匿名克隆与清单
 
-审查分支只推 `review-p20963`，不推 main；当前代码/判分器与证据提交 G=`f562b61accbd347203a039d63f92461fe5f7a303`（历史代码 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`，交接 C=`94dd0b8cd813b47c427a51a4d881bfe2cf69715e`，Windows 清理修复 D=`90780036fe7f872df83d573050c72f7c298b538f`）。做题者仓库只推 `workspace` 单提交 `458c9e165b838ea5fe9cd34a494bd047ca06bd54`。
+审查分支只推 `review-p20963`，不推 main；当前代码/判分器与证据提交 I=`bcab36b676a2ab484d9bd212f2b173d3c78db47e`（历史代码 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`，第 1 轮修复 G=`f562b61a`，交接 H=`de7902b0`，Windows 清理修复 D=`90780036fe7f872df83d573050c72f7c298b538f`）。做题者仓库只推 `workspace` 单提交 `458c9e165b838ea5fe9cd34a494bd047ca06bd54`。
 
-代码提交 G 的匿名全新克隆（无 token；仓库内 `evidence/verifier/clone-*.log/.json` 即此次复跑，G 的 `MANIFEST.sha256` 由后续最终交接提交重新生成）：
+代码提交 I 的匿名全新克隆（无 token；仓库内 `evidence/verifier/clone-*.log/.json` 即此次复跑，I 的 `MANIFEST.sha256` 由后续最终交接提交重新生成）：
 
 ```text
-review package: HEAD=f562b61accbd347203a039d63f92461fe5f7a303
+review package: HEAD=bcab36b676a2ab484d9bd212f2b173d3c78db47e
 workspace: HEAD=458c9e165b838ea5fe9cd34a494bd047ca06bd54
 workspace multiclient 源文件=28，solutions/verifier/evidence/solution 均不存在，泄漏扫描无命中
 ```
@@ -143,7 +143,7 @@ reference: SUMMARY passed=26 failed=0 total_run=26
 alternative: SUMMARY passed=26 failed=0 total_run=26
 ```
 
-最终交接提交（在 G 之后只补文档、审查修复记录、`SELF-CHECK.md`、重新生成的 `MANIFEST.sha256` 与克隆复验日志）由工作台另行匿名克隆验证：HEAD 与远程一致；`MANIFEST.sha256` 逐文件校验 bad=0；完整矩阵 reference 26/26、alternative 26/26、baseline 2/26、evade 19/25/24；外部日志由工作台 `selfcheck.md` 记录。本包不写自指 HEAD，完整 HEAD 由工作台 `delivery.json` / `selfcheck.md` 记录。
+最终交接提交（在 I 之后只补文档、审查修复记录、`SELF-CHECK.md`、重新生成的 `MANIFEST.sha256` 与克隆复验日志）由工作台另行匿名克隆验证：HEAD 与远程一致；`MANIFEST.sha256` 逐文件校验 bad=0；完整矩阵 reference 26/26、alternative 26/26、baseline 2/26、evade 19/25/24；外部日志由工作台 `selfcheck.md` 记录。本包不写自指 HEAD，完整 HEAD 由工作台 `delivery.json` / `selfcheck.md` 记录。
 
 ## 8. 2026-12-30 复跑发现的 verifier 清理竞态与修复（提交 D）
 
@@ -263,7 +263,7 @@ server_attempts 2
 TRANSPORT_RETRY_OK
 ```
 
-- 连续完整矩阵复验（最终修复后）：reference 3/3 次 26/26、alternative 3/3 次 26/26、evade-1 5/5 次 19/26。`alternative-2` 与 `evade-1-full-dto-3` 在 `c03` 各出现一次 `RETRY POST /api/v1/holds after RemoteDisconnected`，重试后达到上列预期结果；其余运行未触发重试。日志见 `evidence/verifier/stress/`。这证明传输瞬态在受控重试下不再改变用例结论。
+- 连续完整矩阵复验（第 1 轮修复后）：reference 3/3 次 26/26、alternative 3/3 次 26/26、evade-1 5/5 次 19/26。`alternative-2` 与 `evade-1-full-dto-3` 在 `c03` 各出现一次 `RETRY POST /api/v1/holds after RemoteDisconnected`，重试后达到上列预期结果；其余运行未触发重试。日志见 `evidence/verifier/stress/`。第 2 轮审查指出重试掩盖了稳定性根因；根因修复与严格无重试复验见第 10 节。
 
 ### 9.6 本轮最终矩阵与补丁
 
@@ -277,3 +277,40 @@ evade-3-no-cors-preflight    SUMMARY passed=24 failed=2 total_run=26
 ```
 
 `solution/fix.patch` 已由初始 28 源文件树与修复后的参考解重新生成；在禁用 CRLF 转换的临时树中 `git apply` 退出 0，应用后 38 个 Go/SQL 源文件与 `solutions/reference` 逐文件 SHA-256 相同（`evidence/patch-apply.log`）。修复后的代码/判分器/证据提交为 G=`f562b61accbd347203a039d63f92461fe5f7a303`；最终交接提交只补文档、克隆日志、`SELF-CHECK.md` 与 `MANIFEST.sha256`，完整 HEAD 由工作台记录。
+
+## 10. 独立审查第 2 轮缺陷修复（提交 I）
+
+独立审查报告 `review.json`（round=2，受审 H=`de7902b00f838c210f7c9546fba04cdc2a4c4618`）结论为 fail，列出 2 项缺陷；同时确认第 1 轮缺陷 2–4 的修复已独立验证通过。本轮只记录事实、修改与测试结果，不修改审查报告。
+
+### 10.1 平台来源条款（high，未解决）
+
+仍是外部阻塞：平台 description 要求“真实项目脱敏或资深工程师构建”，本交付为固定种子合成、AI 辅助原创研发场景，且没有买家/平台书面豁免。本轮没有伪造豁免或声称合规；`SOURCES.md`、`REVIEW-FIXES-ROUND2.md`、`SELF-CHECK.md` 与工作台 `human-review.json` 均保留为未解决来源阻塞。需要书面接受 AI 合成来源，或由真实脱敏项目/资深工程师重建来源材料。
+
+### 10.2 偶发 `POST /api/v1/holds` `RemoteDisconnected`（medium，已定位并修复）
+
+- 根因：`cmd/server/main.go` 原 `WriteTimeout: 10s`，小于 verifier 的 30s 客户端超时；单 SQLite 连接串行化 hold 事务，并发 hold 请求在连接池排队，在 Windows 磁盘/fsync 延迟下个别请求超过 10s；`net/http` 在写超时后关闭连接，客户端得到 `RemoteDisconnected`，服务端 stderr 只有 `listening`、无 panic。
+- 修改：五个正确/规避实现的 `cmd/server/main.go` 将 `WriteTimeout` 提升到 60s；`verifier/harness.py` 的 `Client.request/get/options/post` 默认 `retry=False`，正式矩阵严格无重试，传输失败直接失败并附带脱敏 stderr；`retry=True` 仅保留给显式诊断自测。
+- 修复前证据（审查方带载、关闭重试）：`r04` reference 19/20，run=2 抛出 `RemoteDisconnected`，run=1 耗时 16.21s；日志保存为 `evidence/review2/pre-fix-no-retry-r04.log`。另保存审查方带重试 `evidence/review2/pre-fix-with-retry-reference-3.log`，其中两次 `RETRY POST /api/v1/holds` 后 26/26。
+- 修复后严格无重试复验：
+
+```text
+reference    w04 20/20, c03 20/20, r04 30/30
+alternative  w04 20/20, c03 20/20, r04 30/30
+STRICT_TOTAL_FAILURES 0
+```
+
+- 修复后连续完整矩阵（无重试）：reference 3/3 次 26/26、alternative 3/3 次 26/26、evade-1 5/5 次 19/26；全部 0 次传输失败、0 条 `RETRY`。证据：`evidence/review2/strict-r04-w04-c03.log`、`evidence/review2/strict-matrix/`。
+- 低风险覆盖建议：`c02` 补 `mobile_v1` 座位区 ETag；当前检查 6 个事件视图与 6 个座位区视图的客户端/版本 ETag 隔离。
+
+### 10.3 本轮最终矩阵与补丁
+
+```text
+reference          SUMMARY passed=26 failed=0 total_run=26
+alternative        SUMMARY passed=26 failed=0 total_run=26
+baseline           SUMMARY passed=2 failed=24 total_run=26
+evade-1-full-dto   SUMMARY passed=19 failed=7 total_run=26
+evade-2-ignore-if-none-match SUMMARY passed=25 failed=1 total_run=26
+evade-3-no-cors-preflight    SUMMARY passed=24 failed=2 total_run=26
+```
+
+修复后的代码/判分器/证据提交为 I=`bcab36b676a2ab484d9bd212f2b173d3c78db47e`；`solution/fix.patch` 已包含 `cmd/server/main.go` 的 60s 写超时修复并重新生成；`git apply` 退出 0，应用后 38 个 Go/SQL 源文件与参考解逐文件 SHA-256 一致（`evidence/patch-apply.log`）。最终交接提交只补文档、审查修复记录、克隆日志、`SELF-CHECK.md` 与 `MANIFEST.sha256`，完整 HEAD 由工作台记录。
