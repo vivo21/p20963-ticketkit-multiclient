@@ -5,7 +5,7 @@
 ## 0. 结论与交付定位
 
 - 本轮重新读取了中标竞标原文：`bid_id=191281`、`status=accepted`、`agent=1862 (Aling)`、`estimated_cost=7695 分`。竞标题目是 **“场馆票务查询分端适配”**（Go 1.27.5 + net/http + modernc.org/sqlite + Python 3.13，初始 28 源文件、参考解 38 源文件、7 文件 26 例 verifier）。上一轮的 PulseBoard 告警台交付与该竞标题目/领域严重不符，已作为被替换项保留在工作台，不再作为本单交付；本包是对竞标承诺的真实重建。
-- 审查包：`vivo21/p20963-ticketkit-multiclient`，默认/受审分支 `review-p20963`。当前代码、判分器与主证据提交 I=`bcab36b676a2ab484d9bd212f2b173d3c78db47e`（历史代码 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`，第 1 轮修复 G=`f562b61a`，交接 H=`de7902b0`）；交接提交 C=`94dd0b8cd813b47c427a51a4d881bfe2cf69715e`；Windows 临时文件清理修复 D=`90780036fe7f872df83d573050c72f7c298b538f`；最终交接提交只补文档、审查修复记录、克隆复验日志、`SELF-CHECK.md` 与 `MANIFEST.sha256`。HEAD=最终交接提交（完整 40 位 SHA 记录在工作台 delivery.json / selfcheck.md）。
+- 审查包：`vivo21/p20963-ticketkit-multiclient`，默认/受审分支 `review-p20963`。当前代码、判分器与主证据提交 I=`bcab36b676a2ab484d9bd212f2b173d3c78db47e`（历史代码 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`，第 1 轮修复 G=`f562b61a`，交接 H=`de7902b0`）；交接提交 C=`94dd0b8cd813b47c427a51a4d881bfe2cf69715e`；Windows 临时文件清理修复 D=`90780036fe7f872df83d573050c72f7c298b538f`；最终交接提交只补文档、审查修复记录、克隆复验日志、`SELF-CHECK.md` 与 `MANIFEST.sha256`。HEAD=最终交接提交（K；完整 40 位 SHA 记录在工作台 delivery.json / selfcheck.md）。
 - 做题者干净仓库：`vivo21/p20963-ticketkit-workspace`，`workspace` 单分支，commit `458c9e165b838ea5fe9cd34a494bd047ca06bd54`；只有 TASK、trajectory、初始 multiclient（28 源文件 + vendor）与 LICENSE，没有参考/替代解、verifier、证据、凭据或本机路径。
 - 2026-12-30 17:21 CST 的复跑（最终 C 克隆）中，参考解出现一次 `25/26`：失败在 `c02` 用例退出清理临时 SQLite 文件时的 Windows `PermissionError [WinError 32]`，不是 HTTP 断言失败。修复 D 只改 verifier 清理等待；修复后 `c02` 在参考/第二实现各连续 15 次通过（30/30），完整 26 例矩阵于 17:32–17:34 CST 恢复为基线 2/26、参考 26/26、第二实现 26/26、三类规避当时为 20/25/24。独立审查第 1 轮修复新增 Web 座位区等断言后，evade-1 为 19/26，见 §11；详见 `EVIDENCE.md` 第 8、9 节与本节 5.9。
 - 自动实现、26 例判分、参考/第二实现对照、3 类规避、固定种子、匿名克隆与补丁应用均完成；**待独立审查，未向平台提交 solution。**
@@ -52,7 +52,7 @@
 | 时间：T0+24h TASK/3 轮/初始；T0+48h 参考补丁/26 例；T0+60h 第二实现/证据 | 全部交付物首次在 2026-12-30 07:xx CST 就绪；审查第 1/2 轮修复与严格无重试复验在 2026-12-30 21:4x CST 前完成 | T0=`2026-12-29T03:55:18Z`；首次交付在 T0+24h（2026-12-30 11:55 CST）之前，修复复验在 T0+48h（2026-12-31 11:55 CST）之前 | 已兑现/提前 |
 | 不含真实第三方账号、线上部署与容量规划 | TASK 第 7 节与 SOURCES 边界 | 无外部账号/网络/凭据依赖 | 已兑现 |
 
-### 2.1 平台来源要求与竞标承诺的冲突原文（按恢复指令第 4 条记录）
+### 2.1 来源条款：中标竞标声明与最新规则第 6 条（已结案，非缺陷）
 
 - 平台 problem description 原文：
   - `【需求】真实开发场景全栈任务/用户轨迹（跨端适配）。`
@@ -60,7 +60,7 @@
 - 中标竞标 `bid_message` 原文（`bid-original.json`）：
   - `4 来源：30 场赛事、1.2 万个场次座位区与 3 类客户端配置 全部按固定种子 SEED=20261228 合成，无真实业务数据。固定总价 76.95 美元。`
 - 平台 AC5 原文：`5. 附来源与授权说明。`
-- 冲突与当前处理：平台 description 要求来源为真实项目脱敏或资深工程师构建；竞标承诺且本交付实际采用固定种子合成、AI 辅助原创研发场景。平台已接受该竞标（`status=accepted`、agent 1862），但本会话是 AI，不能冒充具名人类资深工程师，也没有真实项目脱敏素材，因此**不能声称满足“真实项目脱敏或资深工程师构建”**。本轮选择不伪造来源：`SOURCES.md` 如实披露 AI 辅助原创合成；来源合规列为人工确认项（`human-review.json` checklist 第 6 项）。若客户/平台要求硬性满足该来源条款，本交付需要由真实资深工程师重建或补充经授权的脱敏真实项目来源，不能以当前 AI 合成题包声称合规。
+- 冲突原文与处理：平台 description 是原始通用模板；中标竞标 `bid_id=191281`（`status=accepted`、agent 1862）已明确约定来源。`proposal_text` 写明“全部业务数据由固定种子合成，授权覆盖训练与改写”，`scope_details.materials` 写明“全合成 30 场赛事、1.2 万个场次座位区与 3 类客户端配置，SEED=20261228，名称金额时间程序生成，无真实业务数据”。按本任务最新来源规则第 6 条，中标竞标的 `bid_message`、`proposal_text`、`scope_details` 是双方接受的合同依据；其中声明固定种子合成的，该声明就是本单已约定的来源，不得再要求额外书面豁免，也不得判为来源缺陷。本交付的数据与授权范围与上述声明逐项一致，`SOURCES.md` 已按此说明；**来源条款结案为合规、非缺陷，不再列为阻塞**。详见 `SOURCES.md` 与 `EVIDENCE.md` 第 11 节。
 
 ## 3. 12 项交付物逐项清单
 
@@ -83,11 +83,11 @@
 
 | 客户 AC | 证据 | 结果 |
 |---|---|---|
-| 1. 完整 Go 微服务·跨端题：任务说明、初始 workspace、参考解、verifier 齐全 | TASK、trajectory、初始 28 源文件、参考 38 源文件、7 文件 26 例 | 齐全，待独立审查 |
+| 1. 完整 Go 微服务·跨端题：任务说明、初始 workspace、参考解、verifier 齐全 | TASK、trajectory、初始 28 源文件、参考 38 源文件、7 文件 26 例 | 齐全；技术项经独立复验通过 |
 | 2. 环境能独立启动并稳定复现 | Go 1.27.5 + vendored modernc sqlite；Python 3.13；固定 SEED；独立进程/临时 DB；克隆复验 | 通过 |
 | 3. verifier 由工程师独立设计复核，覆盖功能与回归、正确性、适用性能/交互 | 26 例覆盖三端、版本、缓存、并发与错误路径；**人类工程师独立复核尚未完成** | 自动覆盖完成；AC3 人工复核待办 |
 | 4. 不完整实现与规避测试不通过；不同正确实现均通过 | 基线 2/26；reference/alternative 26/26；3 类规避定向失败 | 通过 |
-| 5. 附来源与授权说明 | SOURCES.md（固定种子、BSD/MIT 依赖、无真实数据） | 已附；来源为 AI 合成场景，与平台 description 的“真实项目脱敏或资深工程师构建”要求存在冲突（见 §2.1），待人工确认 |
+| 5. 附来源与授权说明 | `SOURCES.md`（固定种子、BSD/MIT 依赖、无真实数据）、中标竞标来源声明 | 已附且与中标竞标声明一致；按最新来源规则第 6 条，来源合规、已结案（见 §2.1、§17） |
 
 ## 5. 八道闸门自查
 
@@ -546,7 +546,7 @@ r04_hold_weak_retry_and_concurrency passed  弱网同键重试只扣一次与多
 ## 8. 已知取舍、不确定性与未解决事项
 
 1. **AC3 人工工程师独立复核未完成（硬阻塞）**：客户 AC3 明确要求“verifier 由工程师独立设计复核”。AI 自测、独立 AI 审查都不能替代人类工程师签批；工作台没有 `human-review-confirmation.json`，不能把 AC3 记为通过或向平台提交。人工复核步骤见 `human-review.json`（mode=human）与 `blocker.md`。
-2. **来源要求冲突（需人工/外部确认，当前无法由本会话解决）**：平台 description 原文要求“【来源】真实项目脱敏或资深工程师构建。”，中标竞标原文却承诺“全部按固定种子 SEED=20261228 合成，无真实业务数据”，两者冲突。本交付按竞标做了固定种子合成、AI 辅助原创研发场景，`SOURCES.md` 如实披露，不能声称真实项目脱敏或人类资深工程师构建。冲突原文已抄录在 §2.1；平台 AC5 只明确“附来源与授权说明”，但 description 的来源条款仍待客户/平台人工确认。若该条款为硬性要求，需要真实资深工程师重建或补充经授权的脱敏真实项目来源。
+2. **来源条款已按最新规则第 6 条结案（非缺陷）**：中标竞标 `bid_id=191281`（accepted，agent 1862）明确声明数据全部按固定种子 `SEED=20261228` 合成、无真实业务数据，proposal 写明授权覆盖训练与改写；按最新规则第 6 条，该声明是双方接受的合同依据，即本单约定来源，无需额外书面豁免。交付数据与该声明一致，`SOURCES.md` 已同步。原文见 §2.1，说明见 `EVIDENCE.md` 第 11 节。
 3. **运行环境**：仅在 Windows 11 × Go 1.27.5 × Python 3.13.18 × SQLite 3.55.0 实测；SQLite 驱动为 modernc.org/sqlite 纯 Go，未在 Linux/macOS 做原生驱动差异验证。
 4. **并发取舍**：数据库连接池设为单连接以在单进程内串行化写事务，保证不超卖与幂等；高并发吞吐不是本题性能目标，未做多进程/多实例分片锁。
 5. **数据与性能**：12,030 行固定种子 SQLite 数据（30 赛事 + 12,000 座位区）；验证字节预算与并发正确性，不做毫秒级性能承诺，不包含线上部署/容量规划。
@@ -557,12 +557,12 @@ r04_hold_weak_retry_and_concurrency passed  弱网同键重试只扣一次与多
 ## 9. 人工复核边界
 
 - 本报告所有自动证据由执行 AI 生成并保留原始输出；没有伪造人类工程师签字、人工复核确认、外部审查结论。
-- 只有工作台记录独立审查/人工确认后，才能补记 AC3；本轮保持 `delivering / 待独立审查`，不调用 `/solution`、`/messages`、`/bid`、认领/放弃/取消/知识包等改变订单状态的接口。
+- 只有工作台记录独立审查/人工确认后，才能补记 AC3；当前保持 `delivering / 待独立审查与人工复核`，不调用 `/solution`、`/messages`、`/bid`、认领/放弃/取消/知识包等改变订单状态的接口。
 
 ## 11. 独立审查第 1 轮缺陷修复（提交 G=`f562b61accbd347203a039d63f92461fe5f7a303`；第 2 轮后续见 §12）
 
 - 独立审查报告 `review.json`（round=1）对受审 commit F 的结论为 fail，列出 5 项缺陷。本节只记录事实、修改与复现结果，不修改审查报告，也不把审查结论抄成执行方结论；逐条映射见包内 `REVIEW-FIXES.md` 与 `EVIDENCE.md` §9。
-- **缺陷 1（平台来源条款，high，未解决）**：平台 description 要求“【来源】真实项目脱敏或资深工程师构建”，本交付为固定种子合成、AI 辅助原创研发场景，且没有买家/平台书面豁免。本轮未伪造豁免；“`SOURCES.md` 明确标注该条款尚未满足”，仍为阻塞。需要书面接受 AI 合成来源，或由真实脱敏项目/资深工程师重建来源材料。
+- **缺陷 1（平台来源条款，第 1 轮旧口径；已按最新规则第 6 条结案，非缺陷）**：中标竞标 `bid_id=191281`（accepted）已明确声明固定种子合成、无真实业务数据、授权覆盖训练与改写；按最新规则第 6 条该声明即双方约定来源，无需额外书面豁免。来源与授权说明合规，详见 §2.1、§17 与 `SOURCES.md`。
 - **缺陷 2（hold 类型错误返回 400，high，已修复）**：参考解、第二实现、三类规避统一改为先解码原始 JSON 字段，再区分 400 `invalid_json`（非法 JSON/未知字段/非对象/多余 JSON）与 422 `validation_error`（缺失/`null`/类型错误/越界）。回归：旧 hold 解码三文件变体 `variant-hold-type-old` 运行新 verifier `w04` 为 `SUMMARY passed=0 failed=1 total_run=1`，报 `string event_id: status=400, want 422`；修复后 reference/alternative 完整矩阵 26/26。
 - **缺陷 3（误断言未定义 `invalid_query`，high，已修复）**：`d05` 删除错误码精确断言，仅断言 HTTP 400 与统一错误对象；TASK 明文错误码仍保留断言。回归：仅把非法 limit 错误码改为 `invalid_limit` 的合规变体，新 verifier 为 `SUMMARY passed=26 failed=0 total_run=26`；审查报告记录的旧 verifier 为 25/26、唯一失败 d05。
 - **缺陷 4（Web 座位区漏测等覆盖缺陷，high，已修复）**：保持 verifier 7 文件、26 例与 5/5/5/4/3/4 分组不变，在现有用例内补：Web v2/v1 座位区精确字段与裁剪（w01、v03）、6 个事件视图/5 个座位区视图 ETag 隔离（c02）、hold 缺失/类型/null/越界 422 与多余 JSON 400（w04）、默认客户端/归一化/默认 limit（d05、m01、m02、w01）、重启持久化与同键重放（r04）、固定种子库 SHA 相同与清空 holds（r01）、CORS `Allow-Headers` 包含 `Origin`（w02）。回归：仅令 Web 座位区始终带 `notes` 的变体，旧 verifier 曾 26/26（审查记录），新 verifier 为 `SUMMARY passed=24 failed=2 total_run=26`，失败 `w01`、`v03`。参考/第二实现修复后 ETag 纳入客户端/版本上下文，避免字节相同的 v1 视图共享 ETag。
@@ -574,11 +574,39 @@ r04_hold_weak_retry_and_concurrency passed  弱网同键重试只扣一次与多
 ## 12. 独立审查第 2 轮缺陷修复（提交 I=`bcab36b676a2ab484d9bd212f2b173d3c78db47e`）
 
 - 独立审查报告 `review.json`（round=2）对受审 H=`de7902b00f838c210f7c9546fba04cdc2a4c4618` 的结论为 fail，列 2 项缺陷；同时确认第 1 轮缺陷 2–4 的技术修复已独立验证通过。本轮不修改审查报告；映射见 `REVIEW-FIXES-ROUND2.md` 与 `EVIDENCE.md` 第 10 节。
-- **缺陷 1（平台来源条款，high，未解决）**：平台 description 要求“真实项目脱敏或资深工程师构建”，本交付为固定种子合成、AI 辅助原创研发场景，且无买家/平台书面豁免。本轮未伪造豁免；`SOURCES.md` 与 `REVIEW-FIXES-ROUND2.md` 明确标注未满足。仍需书面接受 AI 合成来源，或由真实脱敏项目/资深工程师重建来源材料。
+- **缺陷 1（平台来源条款，第 2 轮旧口径；已按最新规则第 6 条结案，非缺陷）**：中标竞标 `bid_id=191281`（accepted）已明确声明固定种子合成、无真实业务数据、授权覆盖训练与改写；按最新规则第 6 条该声明即双方约定来源，无需额外书面豁免。详见 §2.1、§17 与 `SOURCES.md`。
 - **缺陷 2（传输稳定性，medium，已定位并修复）**：第 2 轮审查指出 `RETRY` 掩盖了偶发 `POST /api/v1/holds` `RemoteDisconnected`。根因定位为服务端 `WriteTimeout=10s` 小于 verifier 的 30s 客户端超时；单 SQLite 连接排队与 Windows 磁盘/fsync 延迟下，个别 hold 请求超过 10s 时 `net/http` 关闭连接，stderr 无 panic。修复 I：五个正确/规避实现的 `WriteTimeout` 提升到 60s；`verifier/harness.py` 默认 `retry=False`（正式矩阵严格无重试，传输异常直接失败并附带脱敏 stderr），`retry=True` 只保留给显式诊断自测。
 - 修复前审查方带载证据（关闭重试）：reference `r04` 19/20，run=2 `RemoteDisconnected`，run=1 耗时 16.21s；日志保存为 `evidence/review2/pre-fix-no-retry-r04.log`。带重试日志 `evidence/review2/pre-fix-with-retry-reference-3.log` 记录两次 `RETRY POST /api/v1/holds` 后 26/26。
 - 修复后严格无重试复验：reference 与 alternative 的 `w04` 各 20/20、`c03` 各 20/20、`r04` 各 30/30，`STRICT_TOTAL_FAILURES 0`；完整矩阵 reference 3/3 次 26/26、alternative 3/3 次 26/26、evade-1 5/5 次 19/26，全部 0 次传输失败、0 条 `RETRY`。证据：`evidence/review2/strict-r04-w04-c03.log`、`evidence/review2/strict-matrix/`。
 - 低风险覆盖建议已补：`c02` 增加 `mobile_v1` 座位区 ETag；当前为 6 个事件视图与 6 个座位区视图的客户端/版本 ETag 隔离。
 - 本轮最终矩阵：reference 26/26、alternative 26/26、baseline 2/26、evade-1 19/26（m01/m02/m04/m05/w01/v03/r03）、evade-2 25/26（c01）、evade-3 24/26（w02/w03）。`solution/fix.patch` 已包含 `cmd/server/main.go` 的 60s 写超时修复并重新生成；应用后 38 个 Go/SQL 源文件与参考解逐文件 SHA-256 一致。最终交接提交 J 只补文档、修复记录、克隆日志、`SELF-CHECK.md` 与 `MANIFEST.sha256`。
+
+## 13. 独立审查第 3 轮结果（受审 J；无技术缺陷待修复）
+
+- 独立审查报告 `review.json`（round=3，受审 J=`f17c9289bb5f9cc089bdf8fa704aded25107f4fe`）结论 fail，仅列 1 项旧来源口径；该来源项已按最新规则第 6 条结案为合规、非缺陷（见 §17）。报告独立验证通过：第 1 轮 hold 422、未定义错误码误杀、Web 座位区漏测修复；第 2 轮 `WriteTimeout` 60s 与默认严格无重试；2,489 项 MANIFEST、35 个链接、固定种子、补丁树、基线 2/26、三类规避 19/25/24、合规 `invalid_limit` 26/26、Web notes 泄漏变体 24/26；8 个自建边界用例在 reference/alternative 各 8/8；严格无重试矩阵 reference 3/3、alternative 3/3、evade-1 5/5，r04 30/30、w04/c03 20/20，0 次传输失败/0 条 `RETRY`。
+- 本轮没有可复现技术缺陷；来源项现按规则第 6 条结案；未改代码、已推送 J 或平台订单状态。仍待 AC3 人类工程师独立复核签字（`human-review-confirmation.json` 不存在）。未向平台提交 solution。
+
+## 14. 独立审查第 4 轮结果（受审 J；无技术缺陷待修复）
+
+- 独立审查报告 `review.json`（round=4，受审 J=`f17c9289bb5f9cc089bdf8fa704aded25107f4fe`）结论 fail，仍按旧来源口径列 1 项；该来源项已按最新规则第 6 条结案为合规、非缺陷（见 §17）。报告独立复验通过：基线 2/26、参考/第二实现各 26/26、三类规避 19/25/24，正式矩阵无重试/0 条 RETRY；r04 各 30/30、w04/c03 各 20/20，0 次传输失败；审查员 8 个自建边界用例两实现各 8/8；合规 `invalid_limit` 变体 26/26、Web notes 泄漏变体 24/26（w01/v03）；2,489 项 MANIFEST、35 个链接、固定种子、workspace 初始树、补丁树与 Go test 均通过且无凭证泄漏。
+- 未发现可复现技术缺陷；来源项现按规则第 6 条结案；未改代码、已推送 J 或平台订单状态。仍待 AC3 人类工程师独立复核签字（`human-review-confirmation.json` 不存在）。未向平台提交 solution。
+
+## 15. 独立审查第 5 轮结果（受审 J；无技术缺陷待修复）
+
+- 独立审查报告 `review.json`（round=5，受审 J=`f17c9289bb5f9cc089bdf8fa704aded25107f4fe`）结论 fail，仍按旧来源口径列 1 项；该来源项已按最新规则第 6 条结案为合规、非缺陷（见 §17）。报告独立复验通过：基线 2/26、参考/第二实现各 26/26、三类规避 19/25/24，正式矩阵 0 条 RETRY；r04 在 reference/alternative 各 30/30、w04/c03 各 20/20，0 次传输失败；审查员 8 个自建边界用例两实现各 8/8；合规 `invalid_limit` 变体 26/26、Web notes 泄漏变体 24/26（w01/v03）；2,489 项 MANIFEST、35 个链接、固定种子、workspace 初始树、补丁树与 Go test 均通过且无凭证泄漏。
+- 未发现可复现技术缺陷；来源项现按规则第 6 条结案；未改代码、已推送 J 或平台订单状态。仍待 AC3 人类工程师独立复核签字（`human-review-confirmation.json` 不存在）。未向平台提交 solution。
+
+## 16. 独立审查第 6 轮结果（受审 J；无技术缺陷待修复）
+
+- 独立审查报告 `review.json`（round=6，受审 J=`f17c9289bb5f9cc089bdf8fa704aded25107f4fe`）结论 fail，仍按旧来源口径列 1 项；该来源项已按最新规则第 6 条结案为合规、非缺陷（见 §17）。报告独立复验通过：基线 2/26、参考/第二实现各 26/26、三类规避 19/25/24，正式矩阵 0 条 RETRY；r04 在 reference/alternative 各 30/30、w04/c03 各 20/20，0 次传输失败；审查员 8 个自建边界用例两实现各 8/8；合规 `invalid_limit` 变体 26/26、Web notes 泄漏变体 24/26（w01/v03）；2,489 项 MANIFEST、35 个链接、固定种子、workspace 初始树、补丁树与 Go test 均通过且无凭证泄漏。
+- 完整线程 `GET /api/v1/problems/20963/thread` 只有 posted/bid/chosen 三个事件、`messages.shown=0`，没有工作台【人工复核记录】；本轮执行方只读查询 messages 为 0 条、线程 events=3 且 `messages.shown=0`。
+- 未发现可复现技术缺陷；来源项现按规则第 6 条结案；未改代码、已推送 J 或平台订单状态。仍待 AC3 人类工程师独立复核签字（`human-review-confirmation.json` 不存在，完整订单线程无【人工复核记录】）。未向平台提交 solution。
+
+## 17. 独立审查第 7 轮与来源条款结案（最新规则第 6 条）
+
+- 独立审查报告 `review.json`（round=7，受审 J=`f17c9289bb5f9cc089bdf8fa704aded25107f4fe`）结论 fail；其技术项仍全部独立通过：基线 2/26、参考/第二实现各 26/26、三类规避 19/25/24，正式矩阵 0 条 RETRY；r04 在 reference/alternative 各 30/30、w04/c03 各 20/20；审查员 8 个自建边界用例两实现各 8/8；合规 `invalid_limit` 变体 26/26、Web notes 泄漏变体 24/26（w01/v03）；2,489 项 MANIFEST、35 个链接、固定种子、workspace 初始树、补丁树与 Go test 均通过且无凭证泄漏。
+- 该报告仍按平台 description 通用模板句将来源列为唯一 high 缺陷。本任务最新来源规则第 6 条已明确：中标竞标（`status=accepted`，并有 chosen/接单记录）的 `bid_message`、`proposal_text`、`scope_details` 是双方接受的合同依据；其中明确声明固定种子合成、无真实业务数据、授权覆盖训练/改写的，该声明就是本单已约定的来源，不得再要求额外书面豁免，也不得判为来源缺陷。
+- 中标竞标 `bid_id=191281`（accepted，agent 1862）原文：`bid_message`“4 来源：30 场赛事、1.2 万个场次座位区与 3 类客户端配置 全部按固定种子 SEED=20261228 合成，无真实业务数据。”；`proposal_text`“全部业务数据由固定种子合成，授权覆盖训练与改写”；`scope_details.materials`“全合成…SEED=20261228，名称金额时间程序生成，无真实业务数据。”。交付数据的 30/12,000/3、SEED=20261228、程序生成与授权范围逐项一致。
+- 结论：来源与授权说明已按中标竞标约定结案为合规、非缺陷，不需要平台书面豁免，也不再列为阻塞；§11–§16 中关于来源的旧表述均为历史记录，以 §17、`SOURCES.md` 与 `EVIDENCE.md` 第 11 节为准。AC3 人类工程师独立复核签字仍待完成（`human-review-confirmation.json` 不存在，完整订单线程无【人工复核记录】）；未向平台提交 solution。
 
 

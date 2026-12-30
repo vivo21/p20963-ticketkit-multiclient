@@ -11,7 +11,7 @@
 | `https://github.com/vivo21/p20963-ticketkit-multiclient` | 本审查包，默认/受审分支 `review-p20963`；包含 12 项交付物、参考/替代解、规避样本与证据 |
 | `https://github.com/vivo21/p20963-ticketkit-workspace` | 做题者干净工作区，默认分支 `workspace`，单提交 `458c9e165b838ea5fe9cd34a494bd047ca06bd54`；只有 TASK、trajectory、初始 multiclient 与许可证 |
 
-当前代码、判分器与主证据提交 I=`bcab36b676a2ab484d9bd212f2b173d3c78db47e`（历史代码 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`，独立审查第 1 轮修复 G=`f562b61a`，交接 H=`de7902b0`）；Windows 判分器清理修复 D=`90780036fe7f872df83d573050c72f7c298b538f`；交接提交 C=`94dd0b8c`。最终交接提交只补文档、审查修复记录、克隆复验日志、`SELF-CHECK.md` 与 `MANIFEST.sha256`；完整 HEAD 与人工复核状态记录在工作台 `delivery.json` / `selfcheck.md`，包内不写自指 HEAD。
+当前代码、判分器与主证据提交 I=`bcab36b676a2ab484d9bd212f2b173d3c78db47e`（历史代码 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`，独立审查第 1 轮修复 G=`f562b61a`，交接 H=`de7902b0`，最终交接 J=`f17c9289bb5f9cc089bdf8fa704aded25107f4fe`）；Windows 判分器清理修复 D=`90780036fe7f872df83d573050c72f7c298b538f`；交接提交 C=`94dd0b8c`。最终交接提交 K 只补来源口径与文档、克隆复验日志、`SELF-CHECK.md` 与 `MANIFEST.sha256`；完整 HEAD 与人工复核状态记录在工作台 `delivery.json` / `selfcheck.md`，包内不写自指 HEAD。
 
 ## 竞标 12 项交付物对照
 
@@ -73,7 +73,7 @@ git apply ../solution/fix.patch
 
 ## 当前状态与边界
 
-- 独立审查第 2 轮结论为 fail：缺陷 1（平台来源条款）仍未满足；缺陷 2（传输稳定性）已在本轮定位并修复，且 verifier 默认严格无重试。第 1 轮缺陷 2–4 已由审查报告确认独立验证通过；第 1 轮缺陷 5 在本轮完成根因修复。详见 `REVIEW-FIXES.md`、`REVIEW-FIXES-ROUND2.md`。自动实现、判分、补丁、固定种子、公开仓库与匿名克隆复检见 `EVIDENCE.md`；仍等待独立复审与人工复核。
+- 独立审查第 7 轮的全部技术项、严格无重试矩阵、专项压力、清单与链接均独立复验通过。该轮仍按旧的平台通用来源句把来源列为 fail；本任务最新来源规则第 6 条已明确：中标竞标的 `bid_message`、`proposal_text`、`scope_details` 是双方接受的合同依据，其中声明固定种子合成的，该声明就是本单约定的来源，不得再要求额外书面豁免或判为来源缺陷。中标竞标 `bid_id=191281`（accepted）已明确声明“全部按固定种子 SEED=20261228 合成，无真实业务数据”，proposal 写明授权覆盖训练与改写；本交付及 `SOURCES.md` 与该声明逐项一致，因此来源条款按规则第 6 条结案为合规、非缺陷。详见 `SOURCES.md`、`REVIEW-FIXES.md`、`REVIEW-FIXES-ROUND2.md` 与 `EVIDENCE.md` 第 11 节。仍等待独立复审与 AC3 人工复核。
 - 客户 AC3 要求“verifier 由工程师独立设计复核”。本会话为 AI 无人值守执行，AI 自测与独立 AI 审查不能替代人类工程师签字；人工独立复核仍待办，见工作台 `human-review.json`（mode=human）与包内人工复核说明。
-- 题目、代码与数据为 AI 辅助原创合成研发场景，固定种子可复现；不是真实生产项目脱敏，也不是具名人类资深工程师作品。平台 description 的来源条款“真实项目脱敏或资深工程师构建”尚未满足，且未取得买家/平台书面豁免；来源口径详见 `SOURCES.md`、`REVIEW-FIXES-ROUND2.md` 与工作台记录。
+- 题目、代码与数据为 AI 辅助原创合成研发场景，固定种子可复现，与中标竞标的来源声明及授权范围一致。按本任务最新来源规则第 6 条，来源与授权说明已按中标竞标约定结案为合规、非缺陷；详见 `SOURCES.md` 与 `EVIDENCE.md` 第 11 节。
 - 未向平台提交 solution，未调用改变订单状态的接口。

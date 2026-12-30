@@ -195,10 +195,10 @@ evade-3-no-cors-preflight                        SUMMARY passed=24 failed=2 tota
 
 独立审查报告 `review.json`（round=1，受审 commit F=`8fcc75d2b859d4aa7fcd5e3f20bd22fac1a38b6b`）结论为 fail，列出 5 项缺陷。以下只记录本仓库的修复、复现与结果，不复制审查结论。
 
-### 9.1 平台来源条款（high，未解决，外部阻塞）
+### 9.1 平台来源条款（第 1 轮旧口径；已按最新规则第 6 条结案，非缺陷）
 
-- 平台 description 原文要求“【来源】真实项目脱敏或资深工程师构建。”；本交付为固定种子合成、AI 辅助原创研发场景，`SOURCES.md` 已如实标注，未取得买家/平台书面豁免。
-- 本轮没有伪造豁免或声称已满足该条款；`SOURCES.md`、`SELF-CHECK.md` 与工作台 `human-review.json` 均保留为未解决来源阻塞。需要买家/平台书面接受 AI 合成来源，或由真实脱敏项目/资深工程师重建来源材料后重新审查。
+- 第 1 轮审查曾按平台 description 通用模板句把来源列为缺陷；当时交付说明如实记录为合成场景。
+- 本任务最新来源规则第 6 条已明确：中标竞标的 `bid_message`、`proposal_text`、`scope_details` 是双方接受的合同依据，其中声明固定种子合成的，该声明就是本单约定来源，不得再要求额外书面豁免或判为来源缺陷。中标竞标 `bid_id=191281`（accepted，agent 1862）明确声明“全部按固定种子 SEED=20261228 合成，无真实业务数据”，proposal 写明“授权覆盖训练与改写”；本交付与声明一致。本条已结案为合规、非缺陷，当前口径见 `SOURCES.md` 与第 11 节。
 
 ### 9.2 hold 字段类型/缺失/越界统一 422（high，已修复）
 
@@ -282,9 +282,9 @@ evade-3-no-cors-preflight    SUMMARY passed=24 failed=2 total_run=26
 
 独立审查报告 `review.json`（round=2，受审 H=`de7902b00f838c210f7c9546fba04cdc2a4c4618`）结论为 fail，列出 2 项缺陷；同时确认第 1 轮缺陷 2–4 的修复已独立验证通过。本轮只记录事实、修改与测试结果，不修改审查报告。
 
-### 10.1 平台来源条款（high，未解决）
+### 10.1 平台来源条款（第 2 轮旧口径；已按最新规则第 6 条结案，非缺陷）
 
-仍是外部阻塞：平台 description 要求“真实项目脱敏或资深工程师构建”，本交付为固定种子合成、AI 辅助原创研发场景，且没有买家/平台书面豁免。本轮没有伪造豁免或声称合规；`SOURCES.md`、`REVIEW-FIXES-ROUND2.md`、`SELF-CHECK.md` 与工作台 `human-review.json` 均保留为未解决来源阻塞。需要书面接受 AI 合成来源，或由真实脱敏项目/资深工程师重建来源材料。
+第 2 轮审查曾按平台 description 通用模板句把来源列为缺陷。本任务最新来源规则第 6 条已将中标竞标的 `bid_message`、`proposal_text`、`scope_details` 确认为双方接受的合同依据；中标竞标 `bid_id=191281` 已声明固定种子合成、无真实业务数据、授权覆盖训练与改写，本交付与声明一致，来源合规、非缺陷，当前口径见 `SOURCES.md` 与第 11 节。
 
 ### 10.2 偶发 `POST /api/v1/holds` `RemoteDisconnected`（medium，已定位并修复）
 
@@ -314,3 +314,17 @@ evade-3-no-cors-preflight    SUMMARY passed=24 failed=2 total_run=26
 ```
 
 修复后的代码/判分器/证据提交为 I=`bcab36b676a2ab484d9bd212f2b173d3c78db47e`；`solution/fix.patch` 已包含 `cmd/server/main.go` 的 60s 写超时修复并重新生成；`git apply` 退出 0，应用后 38 个 Go/SQL 源文件与参考解逐文件 SHA-256 一致（`evidence/patch-apply.log`）。最终交接提交只补文档、审查修复记录、克隆日志、`SELF-CHECK.md` 与 `MANIFEST.sha256`，完整 HEAD 由工作台记录。
+
+## 11. 来源条款按最新规则第 6 条结案（非缺陷）
+
+第 3–7 轮独立审查的技术项、严格无重试矩阵、专项压力、自建边界、MANIFEST、链接、固定种子、workspace 初始树与补丁树均独立通过；这几轮仍按平台 description 的通用模板句“【来源】真实项目脱敏或资深工程师构建。”将来源列为 high 缺陷。
+
+本任务最新来源规则第 6 条已明确：中标竞标（`status=accepted`，并有 chosen/接单记录）的 `bid_message`、`proposal_text`、`scope_details` 是双方接受的合同依据；其中明确声明数据/素材来源（例如固定种子 SEED、程序生成、全合成、不含真实业务数据、授权覆盖训练/改写）的，该声明就是本单已经约定的来源，不得再以平台 description 的通用句要求额外书面豁免，也不得把已声明且如实交付的来源判为不合规或 fail 阻塞。
+
+本项目的中标竞标 `bid_id=191281`（accepted，agent 1862）原文核对如下（保存于工作台 `bid-original.json`）：
+
+- `bid_message`：“`4 来源：30 场赛事、1.2 万个场次座位区与 3 类客户端配置 全部按固定种子 SEED=20261228 合成，无真实业务数据。`”
+- `proposal_text`：“`AC5 来源授权：SOURCES.md 列 Go 标准库与 modernc.org/sqlite 等依赖许可证（BSD 与 MIT），30 场赛事、1.2 万个场次座位区与 3 类客户端配置 与全部业务数据由固定种子合成，授权覆盖训练与改写。`”以及“`名称、金额与时间由程序生成，不含真实业务数据，授权覆盖改写。`”
+- `scope_details.materials`：“`全合成 30 场赛事、1.2 万个场次座位区与 3 类客户端配置，SEED=20261228，名称金额时间程序生成，无真实业务数据。`”
+
+交付数据的 30 场赛事、12,000 个场次座位区、3 类客户端配置、`SEED=20261228`、名称/金额/时间程序生成、无真实业务数据、授权覆盖训练与改写，均与上述约定一致；`SOURCES.md` 已同步。按最新规则第 6 条，来源与授权说明符合本单约定，**来源条款结案为合规、非缺陷，无需平台书面豁免，也不再列为阻塞**。`REVIEW-FIXES.md`、`REVIEW-FIXES-ROUND2.md`、`README.md` 与 `SELF-CHECK.md` 中的旧“未解决”表述均已标注为被本规则取代的历史记录，当前来源口径以 `SOURCES.md` 与本节为准。
