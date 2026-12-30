@@ -107,6 +107,7 @@ PASS c01_web_etag_304  Web 强 ETag、304 空体、CORS 保留与弱比较
 RUN  c02_client_version_etag_isolation  客户端与版本的 ETag 隔离、旧 ETag 不复用
 PASS c02_client_version_etag_isolation  客户端与版本的 ETag 隔离、旧 ETag 不复用
 RUN  c03_etag_invalidation_after_hold  hold 后座位区与事件 ETag 失效并反映余量
+RETRY POST /api/v1/holds after RemoteDisconnected: Remote end closed connection without response
 PASS c03_etag_invalidation_after_hold  hold 后座位区与事件 ETag 失效并反映余量
 RUN  r01_health_and_seed_counts  健康检查与 seed_multiclient 固定种子计数
 PASS r01_health_and_seed_counts  健康检查与 seed_multiclient 固定种子计数

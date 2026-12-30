@@ -11,7 +11,7 @@
 | `https://github.com/vivo21/p20963-ticketkit-multiclient` | 本审查包，默认/受审分支 `review-p20963`；包含 12 项交付物、参考/替代解、规避样本与证据 |
 | `https://github.com/vivo21/p20963-ticketkit-workspace` | 做题者干净工作区，默认分支 `workspace`，单提交 `458c9e165b838ea5fe9cd34a494bd047ca06bd54`；只有 TASK、trajectory、初始 multiclient 与许可证 |
 
-审查包代码、判分器与主证据提交 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`，交接提交 C=`94dd0b8cd813b47c427a51a4d881bfe2cf69715e`。2026-12-30 复跑时发现 verifier 在 Windows 清理临时 SQLite 文件存在句柄释放竞态，修复提交 D=`90780036fe7f872df83d573050c72f7c298b538f`（只改 `verifier/harness.py` 的清理等待并重跑证据，不改候选契约与断言）。最终交接提交只补文档、克隆复验日志、`SELF-CHECK.md` 与 `MANIFEST.sha256`；完整 HEAD 与人工复核状态记录在工作台 `delivery.json` / `selfcheck.md`，包内不写自指 HEAD。
+审查包代码与主证据提交 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`；交接提交 C=`94dd0b8cd813b47c427a51a4d881bfe2cf69715e`；Windows 判分器清理修复 D=`90780036fe7f872df83d573050c72f7c298b538f`；独立审查第 1 轮缺陷修复提交 G=`f562b61accbd347203a039d63f92461fe5f7a303`。最终交接提交只补文档、克隆复验日志、`SELF-CHECK.md` 与 `MANIFEST.sha256`；完整 HEAD 与人工复核状态记录在工作台 `delivery.json` / `selfcheck.md`，包内不写自指 HEAD。
 
 ## 竞标 12 项交付物对照
 
@@ -32,7 +32,7 @@
 
 另含第二套正确实现 `solutions/alternative/`（响应视图投影加 ETag 计算中间件，39 源文件）、三类规避 `solutions/evasions/`（共用全量 DTO / 忽略 If-None-Match / 无 CORS 预检）与 `evidence/verifier/` 原始日志。
 
-## 本轮实测结果（2026-12-30 17:32–17:34 CST，修复提交 D 后复跑）
+## 本轮实测结果（独立审查第 1 轮缺陷修复后复跑）
 
 环境：Go 1.27.5 windows/amd64；Python 3.13.18；SQLite 3.55.0；依赖 vendor 化。
 
@@ -41,13 +41,15 @@
 | `multiclient` 初始骨架 | 2 通过 / 24 失败 | 只通过 `r01_health_and_seed_counts`、`r02_basic_event_list_regression` |
 | `solutions/reference` | 26 / 26 | 无 |
 | `solutions/alternative` | 26 / 26 | 无 |
-| `solutions/evasions/evade-1-full-dto` | 20 / 26 | m01、m02、m04、m05、v03、r03 |
+| `solutions/evasions/evade-1-full-dto` | 19 / 26 | m01、m02、m04、m05、w01、v03、r03 |
 | `solutions/evasions/evade-2-ignore-if-none-match` | 25 / 26 | c01 |
 | `solutions/evasions/evade-3-no-cors-preflight` | 24 / 26 | w02、w03 |
 
 `verifier/` 分组与数量：桌面端 5、移动端 5、Web/CORS 5、版本协商 4、缓存 3、回归 4，共 26 例。`evidence/verifier/` 保存每个候选的原始日志与 JSON。
 
-稳定性说明：修复 D 之前，参考解在最终 C 克隆复跑中出现过一次 `25/26`，失败点是 `c02` 用例退出清理临时数据库时的 Windows `PermissionError [WinError 32]`，不是 HTTP 断言失败；根因与修复见 `EVIDENCE.md` 第 8 节。修复后 `c02` 在参考解与第二实现各连续 15 次全部通过，完整矩阵恢复为上表结果。
+审查第 1 轮修复后，参考解与第二实现把 hold 字段缺失/类型错误/null/越界统一为 422 `validation_error`，仅把非法 JSON、未知字段和多余 JSON 留给 400 `invalid_json`；ETag 纳入客户端/版本上下文；verifier 删除 TASK 未定义的 `invalid_query` 精确断言，改为校验 HTTP 400 与统一错误对象，并新增 Web v1/v2 座位区精确字段、hold 类型/缺失字段、默认 limit、`X-Client-Type`、客户端大小写/空白归一化、重启持久化、固定种子确定性与清空 holds、CORS `Allow-Headers` 包含 `Origin` 等断言。`evade-1` 因新增 Web 座位区裁剪检查额外失败 `w01`，属同一“全量 DTO 不裁剪”缺陷的预期结果。
+
+稳定性说明：修复 D 解决 `c02` 退出清理时的 Windows `WinError 32`。独立审查报告中的 `v04` 20 秒 `TimeoutError` 未在后续复现；verifier 现使用 30 秒超时、一次传输层受控重试、`RETRY` 日志与服务端 stderr 捕获。最终连续完整矩阵复验中，参考解 3/3 次 26/26、第二实现 3/3 次 26/26、规避 1 连续 5 次均为 19/26；其中 `alternative-2` 与 `evade-1-full-dto-3` 在 `c03` 各出现一次 `RETRY POST /api/v1/holds after RemoteDisconnected`，重试后达到预期结果（`evidence/verifier/stress/`）。`RemoteDisconnected` 后重试成功的自测见 `evidence/review1/transport-retry.log`。详见 `EVIDENCE.md` 第 9 节与 `REVIEW-FIXES.md`。
 
 ## 运行
 
@@ -71,7 +73,7 @@ git apply ../solution/fix.patch
 
 ## 当前状态与边界
 
-- 自动实现、判分、补丁、固定种子、公开仓库与匿名克隆复检见 `EVIDENCE.md`；2026-12-30 已修复 verifier 的 Windows 临时数据库清理竞态并重跑完整矩阵；仍等待独立审查。
+- 独立审查第 1 轮结论为 fail。缺陷 2–5（hold 字段校验、未定义错误码误杀、Web 座位区漏测、传输瞬态）已修复并附回归证据；缺陷 1（平台来源条款）仍未满足，见 `REVIEW-FIXES.md`。自动实现、判分、补丁、固定种子、公开仓库与匿名克隆复检见 `EVIDENCE.md`；仍等待独立复审。
 - 客户 AC3 要求“verifier 由工程师独立设计复核”。本会话为 AI 无人值守执行，AI 自测与独立 AI 审查不能替代人类工程师签字；人工独立复核仍待办，见工作台 `human-review.json`（mode=human）与包内人工复核说明。
-- 题目、代码与数据为 AI 辅助原创合成研发场景，固定种子可复现；不是真实生产项目脱敏，也不是具名人类资深工程师作品。来源口径详见 `SOURCES.md`。
+- 题目、代码与数据为 AI 辅助原创合成研发场景，固定种子可复现；不是真实生产项目脱敏，也不是具名人类资深工程师作品。平台 description 的来源条款“真实项目脱敏或资深工程师构建”尚未满足，且未取得买家/平台书面豁免；来源口径详见 `SOURCES.md` 与 `REVIEW-FIXES.md`。
 - 未向平台提交 solution，未调用改变订单状态的接口。

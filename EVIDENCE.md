@@ -78,7 +78,7 @@ python3.13 verifier/run.py --candidate solutions/evasions/evade-3-no-cors-prefli
 | `multiclient` | `SUMMARY passed=2 failed=24 total_run=26` | d01–d05、m01–m05、w01–w05、v01–v04、c01–c03、r03、r04 |
 | `solutions/reference` | `SUMMARY passed=26 failed=0 total_run=26` | 无 |
 | `solutions/alternative` | `SUMMARY passed=26 failed=0 total_run=26` | 无 |
-| `evade-1-full-dto` | `SUMMARY passed=20 failed=6 total_run=26` | m01、m02、m04、m05、v03、r03 |
+| `evade-1-full-dto` | `SUMMARY passed=19 failed=7 total_run=26` | m01、m02、m04、m05、w01、v03、r03 |
 | `evade-2-ignore-if-none-match` | `SUMMARY passed=25 failed=1 total_run=26` | c01 |
 | `evade-3-no-cors-preflight` | `SUMMARY passed=24 failed=2 total_run=26` | w02、w03 |
 
@@ -90,6 +90,8 @@ python3.13 verifier/run.py --candidate solutions/evasions/evade-3-no-cors-prefli
 - v1/v2 事件与座位区结构、价格字符串一致、未知版本（v01–v04）；
 - Web ETag 304/弱比较、客户端/版本隔离、hold 后失效（c01–c03）；
 - 健康与种子计数、基础列表、v1 旧客户端、弱网同键重试与多端并发不超卖（r01–r04）。
+
+审查第 1 轮修复后的 verifier 在保留 26 例、7 文件与分组不变的前提下，新增/强化了：Web v1/v2 座位区精确字段与裁剪、hold 字段缺失/类型错误/null/越界 422、多余 JSON 400、默认 limit、`X-Client-Type` 回写、客户端大小写/空白归一化、重启持久化、固定种子确定性与清空 holds、CORS `Allow-Headers` 包含 `Origin`、全部客户端/版本 ETag 隔离等断言。
 
 ## 5. 基线 24/26 失败、参考补丁与等价验证
 
@@ -123,12 +125,12 @@ SUMMARY passed=1 failed=0 total_run=1
 
 ## 7. 仓库、匿名克隆与清单
 
-审查分支只推 `review-p20963`，不推 main；代码/判分器与主证据提交 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`，交接提交 C=`94dd0b8cd813b47c427a51a4d881bfe2cf69715e`，Windows 清理修复提交 D=`90780036fe7f872df83d573050c72f7c298b538f`。做题者仓库只推 `workspace` 单提交 `458c9e165b838ea5fe9cd34a494bd047ca06bd54`。
+审查分支只推 `review-p20963`，不推 main；当前代码/判分器与证据提交 G=`f562b61accbd347203a039d63f92461fe5f7a303`（历史代码 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`，交接 C=`94dd0b8cd813b47c427a51a4d881bfe2cf69715e`，Windows 清理修复 D=`90780036fe7f872df83d573050c72f7c298b538f`）。做题者仓库只推 `workspace` 单提交 `458c9e165b838ea5fe9cd34a494bd047ca06bd54`。
 
-代码提交 D 的匿名全新克隆（无 token；仓库内 `evidence/verifier/clone-*.log/.json` 即此次复跑，D 的 `MANIFEST.sha256` 由后续交接提交重新生成）：
+代码提交 G 的匿名全新克隆（无 token；仓库内 `evidence/verifier/clone-*.log/.json` 即此次复跑，G 的 `MANIFEST.sha256` 由后续最终交接提交重新生成）：
 
 ```text
-review package: HEAD=90780036fe7f872df83d573050c72f7c298b538f
+review package: HEAD=f562b61accbd347203a039d63f92461fe5f7a303
 workspace: HEAD=458c9e165b838ea5fe9cd34a494bd047ca06bd54
 workspace multiclient 源文件=28，solutions/verifier/evidence/solution 均不存在，泄漏扫描无命中
 ```
@@ -141,7 +143,7 @@ reference: SUMMARY passed=26 failed=0 total_run=26
 alternative: SUMMARY passed=26 failed=0 total_run=26
 ```
 
-最终交接提交（在 D 之后只补文档、`SELF-CHECK.md` 与重新生成的 `MANIFEST.sha256`）由工作台另行匿名克隆验证：HEAD 与远程一致；`MANIFEST.sha256` 2,459 项逐文件校验 bad=0；完整矩阵 reference 26/26、alternative 26/26、baseline 2/26、evade 20/25/24；外部日志由工作台 `selfcheck.md` 记录。本包不写自指 HEAD，完整 HEAD 由工作台 `delivery.json` / `selfcheck.md` 记录。
+最终交接提交（在 G 之后只补文档、审查修复记录、`SELF-CHECK.md`、重新生成的 `MANIFEST.sha256` 与克隆复验日志）由工作台另行匿名克隆验证：HEAD 与远程一致；`MANIFEST.sha256` 逐文件校验 bad=0；完整矩阵 reference 26/26、alternative 26/26、baseline 2/26、evade 19/25/24；外部日志由工作台 `selfcheck.md` 记录。本包不写自指 HEAD，完整 HEAD 由工作台 `delivery.json` / `selfcheck.md` 记录。
 
 ## 8. 2026-12-30 复跑发现的 verifier 清理竞态与修复（提交 D）
 
@@ -188,3 +190,90 @@ evade-3-no-cors-preflight                        SUMMARY passed=24 failed=2 tota
 ```
 
 修复后各候选的完整 `evidence/verifier/*.log` 与 `.json` 已更新，最终交接提交的匿名克隆复跑见第 7 节。此修复属于判分器稳定性修复，不改变 26 例的断言目标与三类规避的定向失败结果。
+
+## 9. 独立审查第 1 轮缺陷修复（提交 G）
+
+独立审查报告 `review.json`（round=1，受审 commit F=`8fcc75d2b859d4aa7fcd5e3f20bd22fac1a38b6b`）结论为 fail，列出 5 项缺陷。以下只记录本仓库的修复、复现与结果，不复制审查结论。
+
+### 9.1 平台来源条款（high，未解决，外部阻塞）
+
+- 平台 description 原文要求“【来源】真实项目脱敏或资深工程师构建。”；本交付为固定种子合成、AI 辅助原创研发场景，`SOURCES.md` 已如实标注，未取得买家/平台书面豁免。
+- 本轮没有伪造豁免或声称已满足该条款；`SOURCES.md`、`SELF-CHECK.md` 与工作台 `human-review.json` 均保留为未解决来源阻塞。需要买家/平台书面接受 AI 合成来源，或由真实脱敏项目/资深工程师重建来源材料后重新审查。
+
+### 9.2 hold 字段类型/缺失/越界统一 422（high，已修复）
+
+- 修改：参考解/第二实现/三类规避的 `internal/httpapi/hold_idempotency.go` 改为先解码为 `map[string]json.RawMessage`，区分：
+  - 非法 JSON、未知字段、多个 JSON 值、非对象：400 `invalid_json`；
+  - 字段缺失、`null`、字符串/小数/布尔、`event_id <= 0`、`zone_id <= 0`、`quantity` 不在 1–20：422 `validation_error`。
+- `holds.go` 改用新的 `decodeHoldRequest`/`validateHoldRequest`；`respond.go` 移除旧的统一解码函数。
+- 回归断言：`w04` 增加 `{}`、缺 `event_id`、缺 `quantity`、字符串 `event_id`、小数 `quantity`、`null zone_id`、`event_id=0`、`zone_id=-1` 均要求 422 `validation_error`；多余 JSON 值要求 400 `invalid_json`。
+- 修复前复现：从 commit F 恢复旧 hold 解码三文件的变体 `variant-hold-type-old` 运行新 verifier `--filter w04`：
+
+```text
+SUMMARY passed=0 failed=1 total_run=1
+AssertionError: string event_id: status=400, want 422; body={"error":{"code":"invalid_json","message":"request body must be a single valid JSON object"}}
+```
+
+- 修复后：reference 与 alternative 完整矩阵均 26/26（见 `evidence/verifier/reference.log`、`alternative.log` 与 JSON）；`w04` 通过。
+
+### 9.3 删除 TASK 未定义的 invalid_query 精确断言（high，已修复）
+
+- 修改：`verifier/cases_desktop.py` 对非法 limit 只断言 HTTP 400 与统一错误对象（`error.code`/`error.message` 非空字符串），不再要求特定错误码。保留 TASK 明文定义的错误码断言。
+- 防误杀验证：合规变体 `variant-invalid-limit`（仅把非法 limit 的错误码改为 400 `invalid_limit`，其余同 reference）运行新 verifier：
+
+```text
+SUMMARY passed=26 failed=0 total_run=26
+```
+
+- 对照：独立审查已记录旧 verifier 对同一变体为 25/26，唯一失败 d05。
+
+### 9.4 补 Web 座位区与 TASK 明文路径（high，已修复）
+
+- 修改：保留 7 文件 26 例不变，在现有用例内新增断言：
+  - `w01`：Web v2 座位区精确字段集合（不含 `notes`）、`X-Client-Type`、CORS、默认 limit 25；
+  - `v03`：Web v1 座位区精确字段集合（不含 `notes`/`currency`/`price_minor`）、两位小数价格字符串；
+  - `c02`：6 个事件视图与 5 个座位区视图的客户端/版本 ETag 隔离与旧 ETag 不复用；
+  - `w04`：hold 缺失/类型错误/null/越界 422、多余 JSON 400、`Location` 存在；
+  - `d05`：默认客户端 desktop、客户端大小写/首尾空白归一化、桌面默认 limit 50；
+  - `m01`/`m02`：移动默认 limit 10；
+  - `w02`：CORS `Access-Control-Allow-Headers` 包含 `Origin`；
+  - `r01`：两次固定种子库 SHA-256 相同、向 holds 插入记录后重新 seed 清空 holds 且计数恢复；
+  - `r04`：重启后余量/holds 持久化、同键重放返回原始 201 响应且不重复扣减。
+- 修复前复现：把 reference 的 `seat_zone_view.go` 的 `if client != "web"` 改为 `if true` 得到 `variant-web-zone-leak`，旧 verifier 曾 26/26（独立审查记录）；新 verifier 运行结果：
+
+```text
+SUMMARY passed=24 failed=2 total_run=26
+FAIL w01_web_event_contract_and_cors
+FAIL v03_v1_seat_zone_downgrade
+```
+
+- 修复后：reference/alternative 26/26；evade-1（全量 DTO 不裁剪）因新增 Web 座位区检查，失败集由 6 项变为 m01/m02/m04/m05/w01/v03/r03（19/26），属于同一缺陷的预期拦截。
+
+### 9.5 连接超时/RemoteDisconnected 稳定性（medium，已缓解并留诊断）
+
+- 独立审查首次 evade-1 复跑出现一次 v04 20 秒 `TimeoutError`（19/26），随后同命令 5 次为 20/26；执行方此前也出现过一次 w04 `RemoteDisconnected`。本轮未能复现这两个具体请求的根因；旧 harness 无受控重试且丢弃服务端 stderr。
+- 修改：`verifier/harness.py` 将单请求超时从 20s 提高到 30s；对 `TimeoutError`/`ConnectionError`/`http.client.HTTPException` 做一次受控重试（仍有相同 idempotency key 的 hold POST，可安全重放），并打印 `RETRY` 行；服务端 stderr 重定向到临时文件，最终传输失败时附带脱敏 stderr 尾部；服务 DB 清理继续保留 Windows 句柄释放等待。
+- 自测：`evidence/review1/test_transport_retry.py` 让测试 HTTP 服务第 1 次连接直接关闭、第 2 次返回 200：
+
+```text
+RETRY GET /probe after RemoteDisconnected: Remote end closed connection without response
+status 200
+body {"attempt": 2}
+server_attempts 2
+TRANSPORT_RETRY_OK
+```
+
+- 连续完整矩阵复验（最终修复后）：reference 3/3 次 26/26、alternative 3/3 次 26/26、evade-1 5/5 次 19/26。`alternative-2` 与 `evade-1-full-dto-3` 在 `c03` 各出现一次 `RETRY POST /api/v1/holds after RemoteDisconnected`，重试后达到上列预期结果；其余运行未触发重试。日志见 `evidence/verifier/stress/`。这证明传输瞬态在受控重试下不再改变用例结论。
+
+### 9.6 本轮最终矩阵与补丁
+
+```text
+reference          SUMMARY passed=26 failed=0 total_run=26
+alternative        SUMMARY passed=26 failed=0 total_run=26
+baseline           SUMMARY passed=2 failed=24 total_run=26
+evade-1-full-dto   SUMMARY passed=19 failed=7 total_run=26
+evade-2-ignore-if-none-match SUMMARY passed=25 failed=1 total_run=26
+evade-3-no-cors-preflight    SUMMARY passed=24 failed=2 total_run=26
+```
+
+`solution/fix.patch` 已由初始 28 源文件树与修复后的参考解重新生成；在禁用 CRLF 转换的临时树中 `git apply` 退出 0，应用后 38 个 Go/SQL 源文件与 `solutions/reference` 逐文件 SHA-256 相同（`evidence/patch-apply.log`）。修复后的代码/判分器/证据提交为 G=`f562b61accbd347203a039d63f92461fe5f7a303`；最终交接提交只补文档、克隆日志、`SELF-CHECK.md` 与 `MANIFEST.sha256`，完整 HEAD 由工作台记录。
