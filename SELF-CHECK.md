@@ -124,8 +124,8 @@
 ### 5.6 仓库与可访问性（通过）
 
 - 审查包默认/受审分支 `review-p20963`，只推此分支，不推 main；workspace 仓库只推单提交 `workspace`。
-- 匿名克隆最终交接提交（无 token）成功：审查包 HEAD=最终交接提交（完整 SHA 见工作台 `delivery.json`），workspace HEAD=`458c9e165b838ea5fe9cd34a494bd047ca06bd54`；workspace 28 源文件，无 `solutions/`、`verifier/`、`evidence/`、`solution/`，泄漏扫描 `WORKSPACE_CLONE_CLEAN`。
-- 克隆后 `go test -mod=vendor ./...`（workspace）exit 0；参考/替代 verifier 各 26/26。
+- 匿名克隆：仓库内 `clone-*.log/.json` 是代码提交 D 的匿名克隆复跑；最终交接提交由工作台另行匿名克隆验证，HEAD 与远程一致、MANIFEST 2,459 项 bad=0；workspace HEAD=`458c9e165b838ea5fe9cd34a494bd047ca06bd54`，28 源文件，无 `solutions/`、`verifier/`、`evidence/`、`solution/`，泄漏扫描 `WORKSPACE_CLONE_CLEAN`。
+- 克隆后 `go test -mod=vendor ./...`（workspace）exit 0；参考/替代 verifier 各 26/26（仓库内 clone 日志为代码提交 D 的复跑，最终 HEAD 的复跑结果由工作台记录）。
 - `MANIFEST.sha256` 已在最终交接提交生成并校验；工作台链接门禁 最终链接门禁由工作台记录。
 - 最终交接提交的匿名克隆与 MANIFEST 校验结果由工作台记录。
 - 最终工作台 `selfcheck.md`/`delivery.json` 记录完整 HEAD（最终交接提交）与 `linkcheck` 数字。
@@ -467,7 +467,7 @@ passed=1 failed=0 total_run=1
 r01_health_and_seed_counts passed  健康检查与 seed_multiclient 固定种子计数
 ```
 
-### 7.8 匿名克隆后的结果块
+### 7.8 代码提交 D 的匿名克隆后结果块（`evidence/verifier/clone-*.log`）
 
 ```text
 ?   	ticketkit/cmd/migrate	[no test files]

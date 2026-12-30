@@ -125,10 +125,10 @@ SUMMARY passed=1 failed=0 total_run=1
 
 审查分支只推 `review-p20963`，不推 main；代码/判分器与主证据提交 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`，交接提交 C=`94dd0b8cd813b47c427a51a4d881bfe2cf69715e`，Windows 清理修复提交 D=`90780036fe7f872df83d573050c72f7c298b538f`。做题者仓库只推 `workspace` 单提交 `458c9e165b838ea5fe9cd34a494bd047ca06bd54`。
 
-最终交接提交的匿名全新克隆（无 token）：
+代码提交 D 的匿名全新克隆（无 token；仓库内 `evidence/verifier/clone-*.log/.json` 即此次复跑，D 的 `MANIFEST.sha256` 由后续交接提交重新生成）：
 
 ```text
-review package: HEAD=最终交接提交（完整 SHA 由工作台记录），MANIFEST.sha256 bad=0
+review package: HEAD=90780036fe7f872df83d573050c72f7c298b538f
 workspace: HEAD=458c9e165b838ea5fe9cd34a494bd047ca06bd54
 workspace multiclient 源文件=28，solutions/verifier/evidence/solution 均不存在，泄漏扫描无命中
 ```
@@ -141,7 +141,7 @@ reference: SUMMARY passed=26 failed=0 total_run=26
 alternative: SUMMARY passed=26 failed=0 total_run=26
 ```
 
-最终交接提交 `MANIFEST.sha256` 与完整 HEAD 由工作台 `selfcheck.md` / `delivery.json` 记录。
+最终交接提交（在 D 之后只补文档、`SELF-CHECK.md` 与重新生成的 `MANIFEST.sha256`）由工作台另行匿名克隆验证：HEAD 与远程一致；`MANIFEST.sha256` 2,459 项逐文件校验 bad=0；完整矩阵 reference 26/26、alternative 26/26、baseline 2/26、evade 20/25/24；外部日志由工作台 `selfcheck.md` 记录。本包不写自指 HEAD，完整 HEAD 由工作台 `delivery.json` / `selfcheck.md` 记录。
 
 ## 8. 2026-12-30 复跑发现的 verifier 清理竞态与修复（提交 D）
 
