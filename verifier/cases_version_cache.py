@@ -230,9 +230,10 @@ def c02(h):
             "mobile_v2": zones("mobile", "v2"),
             "web_v2": zones("web", "v2"),
             "desktop_v1": zones("desktop", "v1"),
+            "mobile_v1": zones("mobile", "v1"),
             "web_v1": zones("web", "v1"),
         }
-        assert len(set(zone_tags.values())) == 5, zone_tags
+        assert len(set(zone_tags.values())) == 6, zone_tags
         for client_type, version, stale_tag in (
             ("web", "v1", zone_tags["web_v2"]),
             ("web", "v2", zone_tags["web_v1"]),

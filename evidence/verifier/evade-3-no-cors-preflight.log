@@ -26,13 +26,13 @@ PASS w01_web_event_contract_and_cors  Web 端事件读取：完整字段与 CORS
 RUN  w02_web_preflight_get  Web 端 GET 预检：204、方法、允许头与缓存时长
 FAIL w02_web_preflight_get  Web 端 GET 预检：204、方法、允许头与缓存时长
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 437, in run_all
+  File "<REPO>\verifier\harness.py", line 435, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
   File "<REPO>\verifier\cases_web.py", line 85, in w02
     assert_status(response, 204, "web preflight get")
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 392, in assert_status
+  File "<REPO>\verifier\harness.py", line 390, in assert_status
     assert response.status == expected, (
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: web preflight get: status=405, want 204; body=Method Not Allowed
@@ -41,13 +41,13 @@ AssertionError: web preflight get: status=405, want 204; body=Method Not Allowed
 RUN  w03_web_preflight_post_and_origin_guard  Web 端 POST 预检与非法 Origin 拒绝
 FAIL w03_web_preflight_post_and_origin_guard  Web 端 POST 预检与非法 Origin 拒绝
 Traceback (most recent call last):
-  File "<REPO>\verifier\harness.py", line 437, in run_all
+  File "<REPO>\verifier\harness.py", line 435, in run_all
     test.function(harness)
     ~~~~~~~~~~~~~^^^^^^^^^
   File "<REPO>\verifier\cases_web.py", line 109, in w03
     assert_status(accepted, 204, "web preflight post")
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<REPO>\verifier\harness.py", line 392, in assert_status
+  File "<REPO>\verifier\harness.py", line 390, in assert_status
     assert response.status == expected, (
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: web preflight post: status=405, want 204; body=Method Not Allowed

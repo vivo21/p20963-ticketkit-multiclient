@@ -1,3 +1,16 @@
+diff --git a/cmd/server/main.go b/cmd/server/main.go
+index 885ddd9..f9565ed 100644
+--- a/cmd/server/main.go
++++ b/cmd/server/main.go
+@@ -45,7 +45,7 @@ func main() {
+ 		Handler:           router,
+ 		ReadHeaderTimeout: 5 * time.Second,
+ 		ReadTimeout:       10 * time.Second,
+-		WriteTimeout:      10 * time.Second,
++		WriteTimeout:      60 * time.Second,
+ 		IdleTimeout:       30 * time.Second,
+ 	}
+ 	stop := make(chan os.Signal, 1)
 diff --git a/internal/httpapi/cache.go b/internal/httpapi/cache.go
 new file mode 100644
 index 0000000..a37b477

@@ -1,10 +1,10 @@
 candidate=multiclient
 go=go version go1.27.5 windows/amd64
 python=3.13.18 sqlite3=3.55.0 platform=Windows-11-10.0.26300-SP0
-RUN  r01_health_and_seed_counts  å¥åº·æ£€æŸ¥ä¸Ž seed_multiclient å›ºå®šç§å­è®¡æ•°
-PASS r01_health_and_seed_counts  å¥åº·æ£€æŸ¥ä¸Ž seed_multiclient å›ºå®šç§å­è®¡æ•°
+RUN  r01_health_and_seed_counts  ½¡¿µ¼ì²éÓë seed_multiclient ¹Ì¶¨ÖÖ×Ó¼ÆÊý
+PASS r01_health_and_seed_counts  ½¡¿µ¼ì²éÓë seed_multiclient ¹Ì¶¨ÖÖ×Ó¼ÆÊý
 SUMMARY passed=1 failed=0 total_run=1
 RESULT_BEGIN
 passed=1 failed=0 total_run=1
-r01_health_and_seed_counts passed  å¥åº·æ£€æŸ¥ä¸Ž seed_multiclient å›ºå®šç§å­è®¡æ•°
+r01_health_and_seed_counts passed  ½¡¿µ¼ì²éÓë seed_multiclient ¹Ì¶¨ÖÖ×Ó¼ÆÊý
 RESULT_END

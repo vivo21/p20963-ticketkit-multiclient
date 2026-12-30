@@ -59,7 +59,7 @@ class Client:
         json_body: Any = None,
         raw_body: bytes | None = None,
         timeout: float = 30,
-        retry: bool = True,
+        retry: bool = False,
     ) -> Response:
         request_headers = dict(headers or {})
         request_headers.setdefault("User-Agent", "ticketkit-verifier/1.0")
@@ -85,8 +85,6 @@ class Client:
                     )
                     time.sleep(0.25)
                     continue
-                if not retry:
-                    raise
                 stderr = self._server_stderr_tail()
                 detail = f"\n--- server stderr tail ---\n{stderr}" if stderr.strip() else "\n(server stderr empty)"
                 raise RuntimeError(
@@ -100,7 +98,7 @@ class Client:
         self,
         path: str,
         headers: dict[str, str] | None = None,
-        retry: bool = True,
+        retry: bool = False,
     ) -> Response:
         return self.request("GET", path, headers=headers, retry=retry)
 
@@ -108,7 +106,7 @@ class Client:
         self,
         path: str,
         headers: dict[str, str] | None = None,
-        retry: bool = True,
+        retry: bool = False,
     ) -> Response:
         return self.request("OPTIONS", path, headers=headers, retry=retry)
 
@@ -118,7 +116,7 @@ class Client:
         json_body: Any = None,
         headers: dict[str, str] | None = None,
         raw_body: bytes | None = None,
-        retry: bool = True,
+        retry: bool = False,
     ) -> Response:
         return self.request(
             "POST", path, headers=headers, json_body=json_body, raw_body=raw_body, retry=retry
@@ -274,7 +272,7 @@ class Harness:
                     response = client.get("/healthz", retry=False)
                     if response.status == 200:
                         break
-                except (OSError, http.client.HTTPException) as exc:
+                except (OSError, http.client.HTTPException, RuntimeError) as exc:
                     last_error = str(exc)
                 time.sleep(0.05)
             else:
