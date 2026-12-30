@@ -5,8 +5,9 @@
 ## 0. 结论与交付定位
 
 - 本轮重新读取了中标竞标原文：`bid_id=191281`、`status=accepted`、`agent=1862 (Aling)`、`estimated_cost=7695 分`。竞标题目是 **“场馆票务查询分端适配”**（Go 1.27.5 + net/http + modernc.org/sqlite + Python 3.13，初始 28 源文件、参考解 38 源文件、7 文件 26 例 verifier）。上一轮的 PulseBoard 告警台交付与该竞标题目/领域严重不符，已作为被替换项保留在工作台，不再作为本单交付；本包是对竞标承诺的真实重建。
-- 审查包：`vivo21/p20963-ticketkit-multiclient`，默认/受审分支 `review-p20963`。代码、判分器与主证据提交 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`；最终交接提交只补克隆日志、`SELF-CHECK.md` 与 `MANIFEST.sha256`。HEAD=最终交接提交 C（只补克隆日志、SELF-CHECK、MANIFEST；完整 SHA 见工作台）。
+- 审查包：`vivo21/p20963-ticketkit-multiclient`，默认/受审分支 `review-p20963`。代码、判分器与主证据提交 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`；交接提交 C=`94dd0b8cd813b47c427a51a4d881bfe2cf69715e`；Windows 临时文件清理修复提交 D=`90780036fe7f872df83d573050c72f7c298b538f`；最终交接提交只补文档、克隆复验日志、`SELF-CHECK.md` 与 `MANIFEST.sha256`。HEAD=最终交接提交（完整 40 位 SHA 记录在工作台 delivery.json / selfcheck.md）。
 - 做题者干净仓库：`vivo21/p20963-ticketkit-workspace`，`workspace` 单分支，commit `458c9e165b838ea5fe9cd34a494bd047ca06bd54`；只有 TASK、trajectory、初始 multiclient（28 源文件 + vendor）与 LICENSE，没有参考/替代解、verifier、证据、凭据或本机路径。
+- 2026-12-30 17:21 CST 的复跑（最终 C 克隆）中，参考解出现一次 `25/26`：失败在 `c02` 用例退出清理临时 SQLite 文件时的 Windows `PermissionError [WinError 32]`，不是 HTTP 断言失败。修复 D 只改 verifier 清理等待；修复后 `c02` 在参考/第二实现各连续 15 次通过（30/30），完整 26 例矩阵于 17:32–17:34 CST 恢复为基线 2/26、参考 26/26、第二实现 26/26、三类规避 20/25/24。详见 `EVIDENCE.md` 第 8 节与本节 5.9。
 - 自动实现、26 例判分、参考/第二实现对照、3 类规避、固定种子、匿名克隆与补丁应用均完成；**待独立审查，未向平台提交 solution。**
 - 客户 AC3（“verifier 由工程师独立设计复核”）的人工独立复核仍未完成，不能用 AI 自审替代；详见第 8 节与工作台 `human-review.json`（mode=human）、`blocker.md`。
 - 平台字段：deadline `2027-01-01T03:55:18.009722Z`；escrow 7695 分（funded）；`hand_in_window_hours=72`；`max_rework_rounds=3`；`delivery_channel=platform_only`；`knowledge_ratio=10`；`rework_count=0`。
@@ -48,8 +49,18 @@
 | `EVIDENCE.md` | `EVIDENCE.md`、`evidence/verifier/*` | 命令、版本、摘要与原始日志 | 已兑现 |
 | `MANIFEST.sha256` | `MANIFEST.sha256` | 最终克隆内逐文件校验；工作台 `selfcheck.md` 记录 bad 数 | 已兑现（最终提交） |
 | 12 项交付物、2 轮修订 | 本报告第 3 节 12 项表；trajectory 3 轮 = 第 1 轮基础 + 2 轮修订 | `SOURCES.md`、`TASK.md`、`TRAJECTORY` 文件 | 已兑现 |
-| 时间：T0+24h TASK/3 轮/初始；T0+48h 参考补丁/26 例；T0+60h 第二实现/证据 | 全部交付物在同一工作台提交就绪 | 当前为 2026-12-30 07:xx CST；T0=`2026-12-29T03:55:18Z`，交付快照在 T0+24h（2026-12-30 11:55 CST）之前 | 已兑现/提前 |
+| 时间：T0+24h TASK/3 轮/初始；T0+48h 参考补丁/26 例；T0+60h 第二实现/证据 | 全部交付物首次在 2026-12-30 07:xx CST 就绪；本轮清理修复与全矩阵复跑在 17:32–17:36 CST 完成 | T0=`2026-12-29T03:55:18Z`；首次交付在 T0+24h（2026-12-30 11:55 CST）之前，修复复跑在 T0+48h（2026-12-31 11:55 CST）之前 | 已兑现/提前 |
 | 不含真实第三方账号、线上部署与容量规划 | TASK 第 7 节与 SOURCES 边界 | 无外部账号/网络/凭据依赖 | 已兑现 |
+
+### 2.1 平台来源要求与竞标承诺的冲突原文（按恢复指令第 4 条记录）
+
+- 平台 problem description 原文：
+  - `【需求】真实开发场景全栈任务/用户轨迹（跨端适配）。`
+  - `【来源】真实项目脱敏或资深工程师构建。`
+- 中标竞标 `bid_message` 原文（`bid-original.json`）：
+  - `4 来源：30 场赛事、1.2 万个场次座位区与 3 类客户端配置 全部按固定种子 SEED=20261228 合成，无真实业务数据。固定总价 76.95 美元。`
+- 平台 AC5 原文：`5. 附来源与授权说明。`
+- 冲突与当前处理：平台 description 要求来源为真实项目脱敏或资深工程师构建；竞标承诺且本交付实际采用固定种子合成、AI 辅助原创研发场景。平台已接受该竞标（`status=accepted`、agent 1862），但本会话是 AI，不能冒充具名人类资深工程师，也没有真实项目脱敏素材，因此**不能声称满足“真实项目脱敏或资深工程师构建”**。本轮选择不伪造来源：`SOURCES.md` 如实披露 AI 辅助原创合成；来源合规列为人工确认项（`human-review.json` checklist 第 6 项）。若客户/平台要求硬性满足该来源条款，本交付需要由真实资深工程师重建或补充经授权的脱敏真实项目来源，不能以当前 AI 合成题包声称合规。
 
 ## 3. 12 项交付物逐项清单
 
@@ -76,7 +87,7 @@
 | 2. 环境能独立启动并稳定复现 | Go 1.27.5 + vendored modernc sqlite；Python 3.13；固定 SEED；独立进程/临时 DB；克隆复验 | 通过 |
 | 3. verifier 由工程师独立设计复核，覆盖功能与回归、正确性、适用性能/交互 | 26 例覆盖三端、版本、缓存、并发与错误路径；**人类工程师独立复核尚未完成** | 自动覆盖完成；AC3 人工复核待办 |
 | 4. 不完整实现与规避测试不通过；不同正确实现均通过 | 基线 2/26；reference/alternative 26/26；3 类规避定向失败 | 通过 |
-| 5. 附来源与授权说明 | SOURCES.md（固定种子、BSD/MIT 依赖、无真实数据） | 已附；来源为 AI 合成场景 |
+| 5. 附来源与授权说明 | SOURCES.md（固定种子、BSD/MIT 依赖、无真实数据） | 已附；来源为 AI 合成场景，与平台 description 的“真实项目脱敏或资深工程师构建”要求存在冲突（见 §2.1），待人工确认 |
 
 ## 5. 八道闸门自查
 
@@ -102,6 +113,7 @@
 - 反向验证：初始 28 源文件骨架 2/26，仅 r01/r02 通过；三类规避分别 20/26、25/26、24/26，失败项与缺陷一一对应。
 - 第二实现 26/26；不是复制参考：handler 输出完整 desktop v2，`withResponseView` 用缓冲 ResponseWriter 在中间件层按 client/version 裁剪 JSON、重算 ETag、保留 CORS 并在最终字节上检查预算。
 - 期望值来自任务契约与固定种子，不是被测实现生成快照：30/400/20/4096、字段精确集合、价格分转两位字符串、三次 201/409 并发计数、304 空体等。
+- 判分器稳定性：2026-12-30 复跑发现一次 Windows 临时 SQLite 文件清理竞态（`c02` HTTP 断言已通过，清理数据库时抛 `WinError 32`）；修复 D 后 `c02` 参考/第二实现各连续 15 次通过（30/30），完整矩阵与上表一致。详见 §5.9 与 `EVIDENCE.md` 第 8 节。
 
 ### 5.5 真实输入/独立 oracle（有范围说明）
 
@@ -112,22 +124,30 @@
 ### 5.6 仓库与可访问性（通过）
 
 - 审查包默认/受审分支 `review-p20963`，只推此分支，不推 main；workspace 仓库只推单提交 `workspace`。
-- 匿名克隆 B（无 token）成功：审查包 HEAD=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`，workspace HEAD=`458c9e165b838ea5fe9cd34a494bd047ca06bd54`；workspace 28 源文件，无 `solutions/`、`verifier/`、`evidence/`、`solution/`，泄漏扫描 `WORKSPACE_CLONE_CLEAN`。
+- 匿名克隆最终交接提交（无 token）成功：审查包 HEAD=最终交接提交（完整 SHA 见工作台 `delivery.json`），workspace HEAD=`458c9e165b838ea5fe9cd34a494bd047ca06bd54`；workspace 28 源文件，无 `solutions/`、`verifier/`、`evidence/`、`solution/`，泄漏扫描 `WORKSPACE_CLONE_CLEAN`。
 - 克隆后 `go test -mod=vendor ./...`（workspace）exit 0；参考/替代 verifier 各 26/26。
-- `MANIFEST.sha256` 将在最终日志提交生成并校验；工作台链接门禁 最终链接门禁由工作台记录。
-- 最终工作台 `selfcheck.md`/`delivery.json` 记录完整 HEAD（C）与 `linkcheck` 数字。
+- `MANIFEST.sha256` 已在最终交接提交生成并校验；工作台链接门禁 最终链接门禁由工作台记录。
+- 最终交接提交的匿名克隆与 MANIFEST 校验结果由工作台记录。
+- 最终工作台 `selfcheck.md`/`delivery.json` 记录完整 HEAD（最终交接提交）与 `linkcheck` 数字。
 
 ### 5.7 自述一致性（通过）
 
 - 源文件数：初始 28、参考 38、第二实现 39、规避各 38（均不含 vendor）；`verifier` 7 文件、26 例；分组 5/5/5/4/3/4；数据 30/12000/3；基线 2/26；参考/第二 26/26。
-- `README.md`、`TASK.md`、`BASELINE.md`、`EVIDENCE.md`、`SOURCES.md`、`SELF-CHECK.md` 与日志一致；当前工作台交付正文引用本包最终 HEAD C 与 `0260596e4f82e5a74b590ed5641e1b9efbc98d5d`。
-- 包内未写自身最终 HEAD SHA（避免自指）；工作台 `selfcheck.md`/`delivery.json` 回填 C 与工作区 SHA。
+- `README.md`、`TASK.md`、`BASELINE.md`、`EVIDENCE.md`、`SOURCES.md`、`SELF-CHECK.md` 与日志一致；当前工作台交付正文引用本包最终 HEAD、代码提交 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d` 与清理修复 D=`90780036fe7f872df83d573050c72f7c298b538f`。
+- 包内未写自身最终 HEAD SHA（避免自指）；工作台 `selfcheck.md`/`delivery.json` 回填最终 HEAD 与工作区 SHA。
 
 ### 5.8 经济动作（记录，待后续）
 
 - 中标 7695 分（$76.95）；escrow funded；deadline `2027-01-01T03:55:18.009722Z`；`max_rework_rounds=3`；`delivery_channel=platform_only`；`rework_count=0`。
 - 未分享/未验收前不结算；验收通过后 96h 内管理页分享可把平台费 25% 降到 10%（约 $57.71 → $69.26 的估算差额，以平台结算为准）。待验收后提醒用户执行。
 - knowledge_ratio=10；当前 status 仍 `in_progress`，窗口未开；知识包收益约 1.92 美元（25% 费率）或 0.77 美元（10% 费率），不是奖金；是否写由用户拍板，本会话不调用 knowledge/solution 接口。
+
+### 5.9 判分器临时文件清理竞态修复（提交 D，2026-12-30）
+
+- 复现：在最终 C 克隆上复跑参考解，出现 `SUMMARY passed=25 failed=1 total_run=26`；失败用例 `c02_client_version_etag_isolation` 的 HTTP/ETag 断言已完成，失败在用例退出清理临时数据库时的 `PermissionError [WinError 32]`（服务进程已 `wait()` 返回，但 Windows 仍在短暂释放 SQLite 文件句柄）。原始摘要与脱敏 traceback 摘录见 `EVIDENCE.md` 第 8.1 节，工作台保留 `round2-c-reference.log`。
+- 修复：`verifier/harness.py` 新增 `unlink_when_released(path, timeout=5.0)`，对 `PermissionError` 每 50ms 重试至 5s；临时文件最终由 `Harness.close()` 的临时根目录清理。服务仍先 `terminate()`、`wait(timeout=3)`，超时再 `kill()` 并等待。提交 D=`90780036fe7f872df83d573050c72f7c298b538f`。
+- 影响：只改判分器清理等待，不改候选公开契约、26 例断言、分组、请求方式或评分口径；不是放宽测试。
+- 验证：修复后 `c02` 在 `solutions/reference` 与 `solutions/alternative` 各连续 15 次通过（30/30）；完整矩阵为 reference 26/26、alternative 26/26、baseline 2/26、evade-1 20/26、evade-2 25/26、evade-3 24/26，与修复前断言结果一致；最终交接提交匿名克隆复跑参考/替代各 26/26。
 
 ## 6. 实际命令
 
@@ -526,12 +546,13 @@ r04_hold_weak_retry_and_concurrency passed  弱网同键重试只扣一次与多
 ## 8. 已知取舍、不确定性与未解决事项
 
 1. **AC3 人工工程师独立复核未完成（硬阻塞）**：客户 AC3 明确要求“verifier 由工程师独立设计复核”。AI 自测、独立 AI 审查都不能替代人类工程师签批；工作台没有 `human-review-confirmation.json`，不能把 AC3 记为通过或向平台提交。人工复核步骤见 `human-review.json`（mode=human）与 `blocker.md`。
-2. **来源口径**：题包为 AI 辅助原创合成研发场景，不是真实生产项目脱敏或具名人类资深工程师作品；`SOURCES.md` 如实说明，若客户强依赖真实项目来源需人工确认。
+2. **来源要求冲突（需人工/外部确认，当前无法由本会话解决）**：平台 description 原文要求“【来源】真实项目脱敏或资深工程师构建。”，中标竞标原文却承诺“全部按固定种子 SEED=20261228 合成，无真实业务数据”，两者冲突。本交付按竞标做了固定种子合成、AI 辅助原创研发场景，`SOURCES.md` 如实披露，不能声称真实项目脱敏或人类资深工程师构建。冲突原文已抄录在 §2.1；平台 AC5 只明确“附来源与授权说明”，但 description 的来源条款仍待客户/平台人工确认。若该条款为硬性要求，需要真实资深工程师重建或补充经授权的脱敏真实项目来源。
 3. **运行环境**：仅在 Windows 11 × Go 1.27.5 × Python 3.13.18 × SQLite 3.55.0 实测；SQLite 驱动为 modernc.org/sqlite 纯 Go，未在 Linux/macOS 做原生驱动差异验证。
 4. **并发取舍**：数据库连接池设为单连接以在单进程内串行化写事务，保证不超卖与幂等；高并发吞吐不是本题性能目标，未做多进程/多实例分片锁。
 5. **数据与性能**：12,030 行固定种子 SQLite 数据（30 赛事 + 12,000 座位区）；验证字节预算与并发正确性，不做毫秒级性能承诺，不包含线上部署/容量规划。
 6. **与旧交付的切换**：上一轮 PulseBoard 告警台交付是错误题目；本轮已找到竞标原文并按竞标重建为 TicketKit。旧包仅保留作工作台审计，不再作为本单交付，不引用其仓库。
 7. **工具链**：`go test` 当前无内置 `_test.go`，Go 仅报告 `[no test files]`；全部 26 项验收由外部 Python 3.13 verifier 完成；这是题包形态，不是跳过测试。
+8. **判分器清理竞态已修复**：2026-12-30 复跑发现的 Windows 临时 SQLite 文件删除竞态已由提交 D 修复并完成 30 次专项复跑与完整矩阵复跑；不是当前遗留缺陷，详见 §5.9 与 `EVIDENCE.md` 第 8 节。
 
 ## 9. 人工复核边界
 

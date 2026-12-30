@@ -123,13 +123,13 @@ SUMMARY passed=1 failed=0 total_run=1
 
 ## 7. 仓库、匿名克隆与清单
 
-审查分支只推 `review-p20963`，不推 main；代码/判分器与主证据提交 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`。做题者仓库只推 `workspace` 单提交 `458c9e165b838ea5fe9cd34a494bd047ca06bd54`。
+审查分支只推 `review-p20963`，不推 main；代码/判分器与主证据提交 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`，交接提交 C=`94dd0b8cd813b47c427a51a4d881bfe2cf69715e`，Windows 清理修复提交 D=`90780036fe7f872df83d573050c72f7c298b538f`。做题者仓库只推 `workspace` 单提交 `458c9e165b838ea5fe9cd34a494bd047ca06bd54`。
 
-匿名全新克隆 B（无 token）：
+最终交接提交的匿名全新克隆（无 token）：
 
 ```text
-ticket-clone-package-b HEAD=0260596e4f82e5a74b590ed5641e1b9efbc98d5d
-ticket-clone-workspace HEAD=458c9e165b838ea5fe9cd34a494bd047ca06bd54
+review package: HEAD=最终交接提交（完整 SHA 由工作台记录），MANIFEST.sha256 bad=0
+workspace: HEAD=458c9e165b838ea5fe9cd34a494bd047ca06bd54
 workspace multiclient 源文件=28，solutions/verifier/evidence/solution 均不存在，泄漏扫描无命中
 ```
 
@@ -142,3 +142,49 @@ alternative: SUMMARY passed=26 failed=0 total_run=26
 ```
 
 最终交接提交 `MANIFEST.sha256` 与完整 HEAD 由工作台 `selfcheck.md` / `delivery.json` 记录。
+
+## 8. 2026-12-30 复跑发现的 verifier 清理竞态与修复（提交 D）
+
+### 8.1 复现
+
+在最终 C 克隆（`94dd0b8cd813b47c427a51a4d881bfe2cf69715e`）上复跑参考解，出现一次 `SUMMARY passed=25 failed=1 total_run=26`。失败用例 `c02_client_version_etag_isolation` 的 HTTP/ETag 断言均已完成，异常发生在用例退出清理临时数据库的阶段：
+
+```text
+FAIL c02_client_version_etag_isolation  客户端与版本的 ETag 隔离、旧 ETag 不复用
+Traceback (most recent call last):
+  File "<REPO>\verifier\harness.py", line 335, in run_all
+  File "<REPO>\verifier\cases_version_cache.py", line 158, in c02
+  File "<REPO>\verifier\harness.py", line 208, in server
+PermissionError: [WinError 32] 另一个程序正在使用此文件，进程无法访问。:
+  '...\Temp\ticketkit-verifier-...\server-....db'
+```
+
+根因：候选服务进程已终止并 `wait()` 返回，但 Windows 内核释放 SQLite 文件句柄存在短暂滞后；`Path.unlink()` 抛出的 `PermissionError` 被用例运行器当作测试失败。候选实现的 HTTP 行为与 c02 的 ETag 断言未失败。
+
+### 8.2 修复
+
+修复提交 D=`90780036fe7f872df83d573050c72f7c298b538f` 只修改 `verifier/harness.py`：
+
+- 新增 `unlink_when_released(path, timeout=5.0)`，对 `PermissionError` 每 50ms 重试，直到文件句柄释放或超时；临时文件最终仍会随 `Harness.close()` 的临时根目录清理。
+- 服务退出仍先 `terminate()`、`wait(timeout=3)`，超时再 `kill()` 并等待；临时数据库删除改为调用该辅助函数。
+- 不改候选公开契约、26 例断言、分组、请求方式或评分口径；不是放宽测试。
+
+### 8.3 修复后验证（2026-12-30 17:32–17:36 CST）
+
+```text
+c02 stress reference:   15/15 pass
+c02 stress alternative: 15/15 pass
+```
+
+修复后完整矩阵：
+
+```text
+reference                                        SUMMARY passed=26 failed=0 total_run=26
+alternative                                      SUMMARY passed=26 failed=0 total_run=26
+baseline                                         SUMMARY passed=2 failed=24 total_run=26
+evade-1-full-dto                                 SUMMARY passed=20 failed=6 total_run=26
+evade-2-ignore-if-none-match                     SUMMARY passed=25 failed=1 total_run=26
+evade-3-no-cors-preflight                        SUMMARY passed=24 failed=2 total_run=26
+```
+
+修复后各候选的完整 `evidence/verifier/*.log` 与 `.json` 已更新，最终交接提交的匿名克隆复跑见第 7 节。此修复属于判分器稳定性修复，不改变 26 例的断言目标与三类规避的定向失败结果。
