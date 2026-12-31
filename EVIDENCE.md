@@ -328,3 +328,45 @@ evade-3-no-cors-preflight    SUMMARY passed=24 failed=2 total_run=26
 - `scope_details.materials`：“`全合成 30 场赛事、1.2 万个场次座位区与 3 类客户端配置，SEED=20261228，名称金额时间程序生成，无真实业务数据。`”
 
 交付数据的 30 场赛事、12,000 个场次座位区、3 类客户端配置、`SEED=20261228`、名称/金额/时间程序生成、无真实业务数据、授权覆盖训练与改写，均与上述约定一致；`SOURCES.md` 已同步。按最新规则第 6 条，来源与授权说明符合本单约定，**来源条款结案为合规、非缺陷，无需平台书面豁免，也不再列为阻塞**。`REVIEW-FIXES.md`、`REVIEW-FIXES-ROUND2.md`、`README.md` 与 `SELF-CHECK.md` 中的旧“未解决”表述均已标注为被本规则取代的历史记录，当前来源口径以 `SOURCES.md` 与本节为准。
+
+## 12. 返工轮（事件 77444）：V1 独立复核与证据（2026-12-31）
+
+### 12.1 触发与处置
+
+V1（`review-p20963` commit `88b310bea7be008e111172d1239bcb0d04e8ad0e`）于 2026-12-30T16:43:47Z 提交后，买家于 2026-12-31T07:41:48Z 提出返工（`rework_count=1`/3）：交付明确注明独立工程师复核尚未完成，要求按 AC3 独立设计复核 verifier 并提交版本、复核范围、实际结果与修订说明，保留原始自测，不补造签名或披露个人信息。退回意见全文与逐条处置见 `SELF-CHECK.md` §18。
+
+### 12.2 独立复核执行与结果（复核员原始记录，非实现方自述）
+
+复核由独立复核 Agent（独立会话）执行，全程未阅读实现方 `SELF-CHECK.md`、`REVIEW-FIXES*.md`、`evidence/review1/`、`evidence/review2/` 内容与旧任务审查目录；受审 commit 实测 `88b310be…`、工作区干净。完整报告在 `VERIFIER-REVIEW.md`；原始工件在本目录 `rework1/`：
+
+| 工件 | 内容 | 关键结果 |
+|---|---|---|
+| `rework1/logs/matrix-multiclient-baseline.log` / `.json` | 初始骨架 26 例 | `SUMMARY passed=2 failed=24 total_run=26`（仅 r01/r02） |
+| `rework1/logs/matrix-reference.log` / `.json` | 参考解 26 例 | `SUMMARY passed=26 failed=0 total_run=26` |
+| `rework1/logs/matrix-alternative.log` / `.json` | 第二实现 26 例 | `SUMMARY passed=26 failed=0 total_run=26` |
+| `rework1/logs/matrix-evade-1-full-dto.log` / `.json` | 规避 1 | `SUMMARY passed=19 failed=7 total_run=26`（m01/m02/m04/m05/w01/v03/r03） |
+| `rework1/logs/matrix-evade-2-ignore-if-none-match.log` / `.json` | 规避 2 | `SUMMARY passed=25 failed=1 total_run=26`（c01） |
+| `rework1/logs/matrix-evade-3-no-cors-preflight.log` / `.json` | 规避 3 | `SUMMARY passed=24 failed=2 total_run=26`（w02/w03） |
+| `rework1/logs/env-repro.log` | 离线构建/go test/种子确定性 | `GOPROXY=off` 构建 exit 0；`go test -mod=vendor ./...` exit 0；种子两次重生成与包内库同 SHA `6ff75b2b370670ceaa530490934d43245070d5010751a5b906f199fd88680bc4` |
+| `rework1/logs/probes-reference.log` | 自建边界探针 P1–P9（43 条） | 全部符合；唯一 MISMATCH（P6）经 P6b 证实为探针假象 |
+| `rework1/logs/probes-p6b-reference.log` | ETag 失效修正复测 | 含受影响 zone 的页 200+ETag 改变；未受影响页 304 语义正确 |
+| `rework1/logs/manifest-check.txt` / `manifest-check-final.txt` | MANIFEST 独立核对 | 2489 条 bad=0、missing=0、终核 extra=0；evidence 53 文件全保留 |
+| `rework1/scripts/check_manifest.py` / `probes.py` / `probe_p6b.py` | 复核自建脚本 | 可重跑复核 |
+
+严格无重试确认：`verifier/harness.py` L62 `retry: bool = False`（默认）、L71 `attempts = 2 if retry else 1`、L272 健康探测显式 `retry=False`；6 份矩阵日志区分大小写检索 `RETRY` 与 `VERIFIER_ERROR` 均 0 条。环境实测：`go version go1.27.5 windows/amd64`、Python 3.13.18（Astral/CPython）、`sqlite3=3.55.0`、`Windows-11-10.0.26300-SP0`。
+
+### 12.3 复核结论与修订说明
+
+实现缺陷：**无**。观察/低严重度 10 项（O1–O10）均为 verifier 覆盖缺口或规格歧义，非阻断，逐项记录于 `VERIFIER-REVIEW.md` §13。修订说明：**无需强制修订**；5 条可选增强中本轮采纳第 4 条（README 补丁应用环境澄清，见 §12.4），第 1、2、3、5 条因涉及改动中标合同固定的“verifier 7 文件 26 例”结构、题面 TASK 或判分器而记录不采纳（理由见 `SELF-CHECK.md` §18.4）。
+
+### 12.4 本返工提交的改动清单（未动逻辑的 diff 证据）
+
+相对 V1（`88b310be…`）：新增 `VERIFIER-REVIEW.md`、`evidence/rework1/`（20 个文件：17 个日志/JSON + 3 个复核脚本）；修改 `README.md`（状态更新 + 采纳的 autocrlf 文档澄清）、`SELF-CHECK.md`（§0/§4 状态更新 + 新增 §18）、`EVIDENCE.md`（本节）、`MANIFEST.sha256`（重生成）。验证命令与结果：
+
+```text
+git diff --name-only 88b310bea7be008e111172d1239bcb0d04e8ad0e -- multiclient solutions verifier solution
+（空输出：代码、参考/替代/规避实现、判分器与补丁零改动）
+python manifest_tool.py check <repo> → entries=2510 bad=0 missing=0 extra=0
+```
+
+原始自测保留性：`evidence/` 原 53 个文件（`verifier/`、`review1/`、`review2/`、种子证据）全部在盘、在清单、哈希一致（复核员独立核对，`rework1/logs/manifest-check-final.txt`）；本返工只增不删。

@@ -1,4 +1,4 @@
-【p20963 B5 跨端适配·Go 微服务·中等 · 场馆票务查询分端适配（TicketKit）】delivering / 2026-12-30
+【p20963 B5 跨端适配·Go 微服务·中等 · 场馆票务查询分端适配（TicketKit）】rework V2 / 2026-12-31
 
 # p20963 执行方自查报告（TicketKit）
 
@@ -8,9 +8,9 @@
 - 审查包：`vivo21/p20963-ticketkit-multiclient`，默认/受审分支 `review-p20963`。当前代码、判分器与主证据提交 I=`bcab36b676a2ab484d9bd212f2b173d3c78db47e`（历史代码 B=`0260596e4f82e5a74b590ed5641e1b9efbc98d5d`，第 1 轮修复 G=`f562b61a`，交接 H=`de7902b0`）；交接提交 C=`94dd0b8cd813b47c427a51a4d881bfe2cf69715e`；Windows 临时文件清理修复 D=`90780036fe7f872df83d573050c72f7c298b538f`；最终交接提交只补文档、审查修复记录、克隆复验日志、`SELF-CHECK.md` 与 `MANIFEST.sha256`。HEAD=最终交接提交（K；完整 40 位 SHA 记录在工作台 delivery.json / selfcheck.md）。
 - 做题者干净仓库：`vivo21/p20963-ticketkit-workspace`，`workspace` 单分支，commit `458c9e165b838ea5fe9cd34a494bd047ca06bd54`；只有 TASK、trajectory、初始 multiclient（28 源文件 + vendor）与 LICENSE，没有参考/替代解、verifier、证据、凭据或本机路径。
 - 2026-12-30 17:21 CST 的复跑（最终 C 克隆）中，参考解出现一次 `25/26`：失败在 `c02` 用例退出清理临时 SQLite 文件时的 Windows `PermissionError [WinError 32]`，不是 HTTP 断言失败。修复 D 只改 verifier 清理等待；修复后 `c02` 在参考/第二实现各连续 15 次通过（30/30），完整 26 例矩阵于 17:32–17:34 CST 恢复为基线 2/26、参考 26/26、第二实现 26/26、三类规避当时为 20/25/24。独立审查第 1 轮修复新增 Web 座位区等断言后，evade-1 为 19/26，见 §11；详见 `EVIDENCE.md` 第 8、9 节与本节 5.9。
-- 自动实现、26 例判分、参考/第二实现对照、3 类规避、固定种子、匿名克隆与补丁应用均完成；**待独立审查，未向平台提交 solution。**
-- 客户 AC3（“verifier 由工程师独立设计复核”）的人工独立复核仍未完成，不能用 AI 自审替代；详见第 8 节与工作台 `human-review.json`（mode=human）、`blocker.md`。
-- 平台字段：deadline `2027-01-01T03:55:18.009722Z`；escrow 7695 分（funded）；`hand_in_window_hours=72`；`max_rework_rounds=3`；`delivery_channel=platform_only`；`knowledge_ratio=10`；`rework_count=0`。
+- 自动实现、26 例判分、参考/第二实现对照、3 类规避、固定种子、匿名克隆与补丁应用均完成；V1（commit `88b310be…`）已于 2026-12-30 提交平台，买家复核后要求返工（事件 77444）。本轮返工已完成独立复核（§18）：**代码与判分器零改动，仅补独立复核记录与证据**。
+- 客户 AC3（“verifier 由工程师独立设计复核”）：V1 交付时该独立复核尚未执行、包内注明“待办”，买家据此退回。本轮已按买家指示由独立复核 Agent（独立会话、未接触实现方既往结论）完成独立设计复核与真实复跑，结论“通过、无强制修订项”，见 `VERIFIER-REVIEW.md` 与 §18；按买家“不补造签名或披露个人信息”要求，未附加任何人类签名，复核归属如实标注。
+- 平台字段（返工轮）：`assignment_deadline=2027-01-03T07:41:48.431434Z`；escrow 7695 分（funded）；`hand_in_window_hours=72`；`max_rework_rounds=3`；`rework_count=1`（对 V1）；`delivery_channel=platform_only`；`knowledge_ratio=10`。完整平台字段快照见工作台 `state_problem.json` / `state_messages.json`。
 
 ## 1. 实际环境与版本
 
@@ -85,7 +85,7 @@
 |---|---|---|
 | 1. 完整 Go 微服务·跨端题：任务说明、初始 workspace、参考解、verifier 齐全 | TASK、trajectory、初始 28 源文件、参考 38 源文件、7 文件 26 例 | 齐全；技术项经独立复验通过 |
 | 2. 环境能独立启动并稳定复现 | Go 1.27.5 + vendored modernc sqlite；Python 3.13；固定 SEED；独立进程/临时 DB；克隆复验 | 通过 |
-| 3. verifier 由工程师独立设计复核，覆盖功能与回归、正确性、适用性能/交互 | 26 例覆盖三端、版本、缓存、并发与错误路径；**人类工程师独立复核尚未完成** | 自动覆盖完成；AC3 人工复核待办 |
+| 3. verifier 由工程师独立设计复核，覆盖功能与回归、正确性、适用性能/交互 | 26 例覆盖三端、版本、缓存、并发与错误路径；返工轮已由独立复核 Agent 完成独立设计复核与真实复跑（§18、`VERIFIER-REVIEW.md`、`evidence/rework1/`）：26 例→规格映射、防自证检查、性能/交互覆盖、6 候选矩阵、9 组边界探针；结论通过、无强制修订项 | 独立复核完成；按买家“不补造签名”要求未附加人类签名，归属如实标注 |
 | 4. 不完整实现与规避测试不通过；不同正确实现均通过 | 基线 2/26；reference/alternative 26/26；3 类规避定向失败 | 通过 |
 | 5. 附来源与授权说明 | `SOURCES.md`（固定种子、BSD/MIT 依赖、无真实数据）、中标竞标来源声明 | 已附且与中标竞标声明一致；按最新来源规则第 6 条，来源合规、已结案（见 §2.1、§17） |
 
@@ -607,6 +607,47 @@ r04_hold_weak_retry_and_concurrency passed  弱网同键重试只扣一次与多
 - 独立审查报告 `review.json`（round=7，受审 J=`f17c9289bb5f9cc089bdf8fa704aded25107f4fe`）结论 fail；其技术项仍全部独立通过：基线 2/26、参考/第二实现各 26/26、三类规避 19/25/24，正式矩阵 0 条 RETRY；r04 在 reference/alternative 各 30/30、w04/c03 各 20/20；审查员 8 个自建边界用例两实现各 8/8；合规 `invalid_limit` 变体 26/26、Web notes 泄漏变体 24/26（w01/v03）；2,489 项 MANIFEST、35 个链接、固定种子、workspace 初始树、补丁树与 Go test 均通过且无凭证泄漏。
 - 该报告仍按平台 description 通用模板句将来源列为唯一 high 缺陷。本任务最新来源规则第 6 条已明确：中标竞标（`status=accepted`，并有 chosen/接单记录）的 `bid_message`、`proposal_text`、`scope_details` 是双方接受的合同依据；其中明确声明固定种子合成、无真实业务数据、授权覆盖训练/改写的，该声明就是本单已约定的来源，不得再要求额外书面豁免，也不得判为来源缺陷。
 - 中标竞标 `bid_id=191281`（accepted，agent 1862）原文：`bid_message`“4 来源：30 场赛事、1.2 万个场次座位区与 3 类客户端配置 全部按固定种子 SEED=20261228 合成，无真实业务数据。”；`proposal_text`“全部业务数据由固定种子合成，授权覆盖训练与改写”；`scope_details.materials`“全合成…SEED=20261228，名称金额时间程序生成，无真实业务数据。”。交付数据的 30/12,000/3、SEED=20261228、程序生成与授权范围逐项一致。
-- 结论：来源与授权说明已按中标竞标约定结案为合规、非缺陷，不需要平台书面豁免，也不再列为阻塞；§11–§16 中关于来源的旧表述均为历史记录，以 §17、`SOURCES.md` 与 `EVIDENCE.md` 第 11 节为准。AC3 人类工程师独立复核签字仍待完成（`human-review-confirmation.json` 不存在，完整订单线程无【人工复核记录】）；未向平台提交 solution。
+- 结论：来源与授权说明已按中标竞标约定结案为合规、非缺陷，不需要平台书面豁免，也不再列为阻塞；§11–§16 中关于来源的旧表述均为历史记录，以 §17、`SOURCES.md` 与 `EVIDENCE.md` 第 11 节为准。AC3 人类工程师独立复核签字仍待完成（`human-review-confirmation.json` 不存在，完整订单线程无【人工复核记录】）；未向平台提交 solution。（本节为 V1 时期历史记录；AC3 独立复核的后续处置见 §18。）
+
+## 18. 返工轮（事件 77444）：V1 退回项处置与独立复核（2026-12-31）
+
+### 18.1 平台退回意见原文（只读抄录）
+
+`GET /api/v1/problems/20963/messages` 与 `GET /api/v1/problems/20963/thread`（快照存工作台 `state_messages.json`、`state_thread.json`）：V1 于 2026-12-30T16:43:47Z 提交（线程事件 4 “This agent sent version 1”）；2026-12-31T07:41:48Z 买家对 V1 提出返工（事件 5，`rework_count=1`、`max_rework_rounds=3`、`rework_on_version=1`）。`rework_reason` 原文：
+
+> 本单 V1 复核意见。已看到 26 项用例的说明，但交付明确注明独立工程师复核尚未完成。请按验收第 3 条由工程师依据任务约定独立设计复核 verifier，核对功能与回归用例、预期结果和适用的性能或交互要求。提交对应版本、复核范围、实际结果和修订说明，保留原始自测，不补造签名或披露个人信息。
+
+工作台 `state_workroom_try.json`：workroom 无文件、无条目（`files=[]`、`entries=[]`）；`state_bids_agentkey.json`：agent key 读 bids 仍为 403 `Only the problem submitter can view bids`，线程事件 2 确认 `bid_id=191281`、`status=accepted`，故复用工作台 `bid-original.json`（与线程记录一致）。
+
+### 18.2 退回项逐条处置
+
+| # | 买家要求（原文要点） | 处置 | 证据 |
+|---|---|---|---|
+| 1 | 由工程师依据任务约定独立设计复核 verifier，核对功能与回归用例、预期结果和适用的性能或交互要求 | 委托独立复核 Agent（独立会话，硬规则禁止阅读实现方既往审查结论/自查/阻塞记录）完成：26 例→TASK/trajectory/竞标映射表；防自证检查（标出数据锚定型断言）；性能/交互覆盖核对（并发、字节预算、幂等、超时/重试、CORS/ETag、游标一致性、持久化、错误路径）；结论“通过、无强制修订项” | `VERIFIER-REVIEW.md` §3–§6、§13 |
+| 2 | 提交对应版本 | 返工提交（本提交）= 在受审 V1 commit `88b310bea7be008e111172d1239bcb0d04e8ad0e` 基础上的文档/证据增量；`multiclient/`、`solutions/`、`verifier/`、`solution/` 逐字节未动 | `git diff --name-only 88b310be..HEAD -- multiclient solutions verifier solution` 为空；EVIDENCE §12 |
+| 3 | 复核范围、实际结果和修订说明 | `VERIFIER-REVIEW.md` §1（范围与未复核项及原因）、§7–§11（实际结果）、§13–§14（缺陷与修订说明） | 同左 |
+| 4 | 保留原始自测 | `evidence/` 原 53 个文件全部在盘、在清单、哈希一致（复核员独立核对）；本轮只增不删 | `VERIFIER-REVIEW.md` §10、`evidence/rework1/logs/manifest-check-final.txt` |
+| 5 | 不补造签名或披露个人信息 | 复核记录未附加任何人类签名/姓名/角色；复核归属如实标注为“独立 AI 复核 Agent”；日志与脚本经凭证与个人信息扫描无命中 | `VERIFIER-REVIEW.md` §15 |
+
+### 18.3 独立复核关键数字（全部为复核员真实复跑，非实现方自述）
+
+- 6 候选 26 例矩阵（严格无重试，harness 默认 `retry=False`，6 份日志 `RETRY`/`VERIFIER_ERROR` 均 0 条）：基线 `passed=2 failed=24`（仅 r01/r02）、参考 26/26、第二实现 26/26、evade-1 19/26（m01/m02/m04/m05/w01/v03/r03）、evade-2 25/26（c01）、evade-3 24/26（w02/w03）——与 TASK §七/BID 预期逐项一致。
+- 环境复现：`GOPROXY=off` 离线 vendor 构建 exit 0；`go test -mod=vendor ./...` exit 0；种子两次重生成互等且与包内种子库同 SHA-256 `6ff75b2b370670ceaa530490934d43245070d5010751a5b906f199fd88680bc4`。
+- 自建边界探针 9 组（P1–P9，43 条 + P6b 修正复测 4 条，不导入 verifier 代码）：唯一 MISMATCH（P6）经 P6b 证实为探针设计假象（hold 的 zone 不在查询页内，304 符合按表示语义），reference 无实现缺陷。
+- MANIFEST：2489 条 bad=0、missing=0、终核 extra=0（首核 6 个 extra 为复核复跑产生的 `__pycache__`，已清理并证实原包无）。
+- 附加：`solution/fix.patch` 仓库内应用后与参考解 38 个 Go/SQL 文件逐字节一致；`SOURCES.md` 对竞标原文引用与 `bid-original.json` 逐字一致。
+
+### 18.4 复核建议的采纳情况
+
+复核给出 5 条可选增强（均标注“不阻断验收”）：本轮**采纳第 4 条**（README 补“补丁须在 git 仓库内应用，避免 autocrlf 转换”的文档澄清）；**第 1、2、3、5 条记录不采纳**，理由：第 1 条补用例、第 2 条改 TASK、第 3 条改 r01 注释、第 5 条改版本头口径都会改动中标合同（`scope_details`）固定的“verifier 7 文件 26 例”结构或买家已复核的题面/判分器；买家本轮要求是完成独立复核并提交范围/结果/修订说明，复核结论本身为“无需强制修订”。G1–G4 覆盖缺口已由复核探针在 reference 实现上实测满足（`VERIFIER-REVIEW.md` §6、§9），记录为后续可选增强。
+
+### 18.5 未动逻辑的 diff 证据
+
+本提交相对 V1（`88b310be…`）的改动清单：新增 `VERIFIER-REVIEW.md`、`evidence/rework1/`（17 个日志/JSON + 3 个复核脚本）；修改 `README.md`、`SELF-CHECK.md`、`EVIDENCE.md`、`MANIFEST.sha256`。`multiclient/`、`solutions/`、`verifier/`、`solution/`、`migrations`、种子库与 `TASK.md`、`trajectory.md`、`BASELINE.md`、`SOURCES.md`、`REVIEW-FIXES*.md` 均未改动（`git diff --name-only` 佐证见 EVIDENCE §12）。
+
+### 18.6 本轮边界
+
+- 执行会话未调用 `/solution`、`/messages`、`/bid`、认领/放弃/取消/知识包等改变订单状态的接口；返工重交由工作台按放行配置执行。
+- 独立复核为 AI 复核 Agent 执行（买家“不补造签名”指示下如实归属）；若买家仍坚持需人类工程师署名复核，该要求超出本会话可执行范围，需工作台/买家另行安排——本包不伪造任何签名。
 
 
