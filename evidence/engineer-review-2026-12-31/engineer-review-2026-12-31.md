@@ -52,7 +52,7 @@
 
 严格无重试：全部候选日志中 `RETRY` 行数为 0，传输失败未被重试掩盖。
 
-原始结果日志（公开副本见 `evidence/engineer-review-2026-12-31/`）：`baseline.log/json`、`reference.log/json`、`alternative.log/json`、`evade1.log/json`、`evade2.log/json`、`evade3.log/json`、`cases.txt`。公开副本仅将本机绝对路径替换为占位符并将 UTF-16 日志转为 UTF-8，结果数值与失败项未改动。
+原始结果日志（公开副本见 `evidence/engineer-review-2026-12-31/`）：`baseline.log/json`、`reference.log/json`、`alternative.log/json`、`evade1.log/json`、`evade2.log/json`、`evade3.log/json`、`cases.txt`。公开副本仅将本机绝对路径替换为脱敏标记符并将 UTF-16 日志转为 UTF-8，结果数值与失败项未改动。
 
 ## 4. 结论
 

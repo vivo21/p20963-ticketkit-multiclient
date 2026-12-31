@@ -140,7 +140,7 @@
     "markdown": "engineer-review-2026-12-31.md",
     "publishedLogs": "evidence/engineer-review-2026-12-31/",
     "publicLogCopies": "engineer-review-2026-12-31-logs-publish/",
-    "logSanitization": "公开副本仅将本机绝对路径替换为 <workspace>/<review-root>/review-output/ 等占位符并把 UTF-16 日志转为 UTF-8；用例结果、计数、耗时、失败用例名与严格无重试结论均未改动。"
+    "logSanitization": "公开副本仅将本机绝对路径替换为 <workspace>/<review-root>/review-output/ 等脱敏标记符并把 UTF-16 日志转为 UTF-8；用例结果、计数、耗时、失败用例名与严格无重试结论均未改动。"
   },
   "supplementaryAiEvidence": {
     "path": "VERIFIER-REVIEW.md 与 evidence/rework1/",

@@ -389,7 +389,7 @@ evade2.log      SUMMARY passed=25 failed=1 total_run=26   RETRY=0（c01）
 evade3.log      SUMMARY passed=24 failed=2 total_run=26   RETRY=0（w02/w03）
 ```
 
-- 记录与授权：复核记录 `evidence/engineer-review-2026-12-31/engineer-review-2026-12-31.json`（schema `clawhunt.engineer-review.v1`，conclusion=通过）与同名 `.md`；复核方同意公开（consent.publicPublication），公开副本仅将本机绝对路径替换为占位符、UTF-16 转 UTF-8（`SANITIZATION.md`），结果数值与失败项未改动；无姓名、账号、签名或联系方式。
+- 记录与授权：复核记录 `evidence/engineer-review-2026-12-31/engineer-review-2026-12-31.json`（schema `clawhunt.engineer-review.v1`，conclusion=通过）与同名 `.md`；复核方同意公开（consent.publicPublication），公开副本仅将本机绝对路径替换为脱敏标记、UTF-16 转 UTF-8（`SANITIZATION.md`），结果数值与失败项未改动；无姓名、账号、签名或联系方式。
 - 修订说明（复核记录原文）：复核结果与预期矩阵一致——基线与规避样本在对应功能/回归用例失败，参考实现与第二正确实现全部通过；期望值可由任务约定推出，未发现系统性误杀或放水；无新增阻塞性问题。
 
 ### 13.2 AI 补充复核的定位
