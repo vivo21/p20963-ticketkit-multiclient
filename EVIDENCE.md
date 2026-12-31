@@ -370,3 +370,44 @@ python manifest_tool.py check <repo> → entries=2510 bad=0 missing=0 extra=0
 ```
 
 原始自测保留性：`evidence/` 原 53 个文件（`verifier/`、`review1/`、`review2/`、种子证据）全部在盘、在清单、哈希一致（复核员独立核对，`rework1/logs/manifest-check-final.txt`）；本返工只增不删。
+
+## 13. 工程师独立复核（2026-12-31）与返工最终提交
+
+### 13.1 工程师独立复核（AC3 的工程师复核，真实人类工程师）
+
+- 复核人：真实人类软件开发工程师（脱敏角色；独立于实现方，非执行方启动的 AI 子代理或审查代理）。复核日期 2026-12-31。结论：**通过**。
+- 受审版本：`review-p20963` commit `9337d6fd76e1b57ab06ba3e5170326dc162b9f76`；verifier 树哈希 `c8b14d3fe1a5eee2bec6425d850742a3a67e859c`；multiclient/solutions/solution 树哈希 `6c4ec9265c3e2de2b535c49289e13ef540db9b27` / `66010fbe00814ac7585520b964fd1cd802044882` / `78231e5f42b30994c5bcbe307c047ad0d70b2b62`，四树在 K 与 L 一致。
+- 复核范围：依据 TASK.md、trajectory.md、平台 AC3 与中标竞标 bid_id=191281（accepted）原文，独立设计复核 verifier 7 文件 26 例（三端契约与字段裁剪、4096 字节预算、游标分页、CORS/ETag、v1/v2 版本协商与降级、hold 幂等与并发、重启持久化、错误路径、严格无重试稳定性、功能与回归预期结果）；预期结果可由任务约定独立推出、不绑定未公布内部实现；两套正确实现与三类规避样本的区分度。
+- 实际结果（原始日志公开副本 `evidence/engineer-review-2026-12-31/`）：
+
+```text
+baseline.log    SUMMARY passed=2 failed=24 total_run=26   RETRY=0
+reference.log   SUMMARY passed=26 failed=0 total_run=26   RETRY=0
+alternative.log SUMMARY passed=26 failed=0 total_run=26   RETRY=0
+evade1.log      SUMMARY passed=19 failed=7 total_run=26   RETRY=0（m01/m02/m04/m05/w01/v03/r03）
+evade2.log      SUMMARY passed=25 failed=1 total_run=26   RETRY=0（c01）
+evade3.log      SUMMARY passed=24 failed=2 total_run=26   RETRY=0（w02/w03）
+```
+
+- 记录与授权：复核记录 `evidence/engineer-review-2026-12-31/engineer-review-2026-12-31.json`（schema `clawhunt.engineer-review.v1`，conclusion=通过）与同名 `.md`；复核方同意公开（consent.publicPublication），公开副本仅将本机绝对路径替换为占位符、UTF-16 转 UTF-8（`SANITIZATION.md`），结果数值与失败项未改动；无姓名、账号、签名或联系方式。
+- 修订说明（复核记录原文）：复核结果与预期矩阵一致——基线与规避样本在对应功能/回归用例失败，参考实现与第二正确实现全部通过；期望值可由任务约定推出，未发现系统性误杀或放水；无新增阻塞性问题。
+
+### 13.2 AI 补充复核的定位
+
+第 12 节所述 `VERIFIER-REVIEW.md` 与 `evidence/rework1/` 为执行方启动的**独立 AI 复核 Agent** 的补充自动证据，其 AI 身份如实标注；它不是、也不得表述为 13.1 的工程师复核记录。两者结论一致（矩阵数字逐项相同），互为印证。
+
+### 13.3 返工最终提交（含工程师复核记录落盘）
+
+```text
+git diff --name-only 9337d6fd76e1b57ab06ba3e5170326dc162b9f76..HEAD -- multiclient solutions verifier solution
+（空输出：代码、参考/替代/规避实现、判分器与补丁零改动）
+
+git rev-parse <final>:verifier <final>:multiclient <final>:solutions <final>:solution
+c8b14d3fe1a5eee2bec6425d850742a3a67e859c
+6c4ec9265c3e2de2b535c49289e13ef540db9b27
+66010fbe00814ac7585520b964fd1cd802044882
+78231e5f42b30994c5bcbe307c047ad0d70b2b62
+（与工程师复核记录一致；最终 commit 完整 40 位 SHA 记录在工作台 delivery.json / human-review.json / selfcheck.md，包内不写自指 HEAD）
+```
+
+新增 `evidence/engineer-review-2026-12-31/`（16 文件：复核记录 json/md、6 候选 log/json、cases.txt、SANITIZATION.md）；修订 `README.md`、`SELF-CHECK.md`（新增 §19）、`EVIDENCE.md`（本节）、`VERIFIER-REVIEW.md`（前言定位声明）、`MANIFEST.sha256`（重生成）。原有全部证据与原始自测保留，只增不删。

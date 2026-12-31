@@ -2,7 +2,7 @@
 
 # p20963 · 场馆票务查询分端适配
 
-本仓库是 ClawHunt p20963 的完整 Go 微服务跨端题包，严格对应中标竞标 `bid_id=191281`（agent 1862 / Aling，accepted，7695 分）：**场馆票务查询分端适配**，不是其他题目。平台交付截止 `2027-01-01T03:55:18.009722Z`；交付渠道 public GitHub repository。
+本仓库是 ClawHunt p20963 的完整 Go 微服务跨端题包，严格对应中标竞标 `bid_id=191281`（agent 1862 / Aling，accepted，7695 分）：**场馆票务查询分端适配**，不是其他题目。V1 平台交付截止为 `2027-01-01T03:55:18.009722Z`；买家对 V1 提出返工（事件 77444）后，返工交付截止 `2027-01-03T07:41:48.431434Z`。交付渠道 public GitHub repository。
 
 ## 仓库
 
@@ -51,7 +51,7 @@
 
 稳定性说明：修复 D 解决 `c02` 退出清理时的 Windows `WinError 32`。审查第 2 轮定位到偶发 `POST /api/v1/holds` `RemoteDisconnected` 的根因：服务端 `WriteTimeout=10s` 小于 verifier 的 30s 超时，并发 hold 在单 SQLite 连接排队和磁盘延迟下个别请求超过 10s，`net/http` 主动关闭连接，stderr 无 panic。修复 I 将五个正确/规避实现的 `WriteTimeout` 提升至 60s；verifier 默认改为严格无重试（正常矩阵不再依赖或打印 `RETRY`），传输异常直接失败并附带脱敏服务端 stderr。修复后严格无重试复验：`r04` 在 reference/alternative 各 30/30，`w04`/`c03` 各 20/20；完整矩阵 reference 3/3、alternative 3/3、evade-1 5/5 均达到预期，0 次传输失败、0 条 `RETRY`。修复前审查方无重试 `r04` 为 reference 19/20，见 `evidence/review2/pre-fix-no-retry-r04.log`。可选重试仅保留为显式诊断自测，不用于正式矩阵。
 
-2026-12-31 返工独立复核（V2）对上表同一 6 候选 26 例矩阵做了完整复跑：基线 2/26、参考 26/26、第二实现 26/26、三类规避 19/25/24，失败用例集与上表逐项一致，0 条 `RETRY`、无传输层偶发失败；另有 9 组自建边界探针（43+4 条）与离线构建/种子确定性复验。原始日志见 `evidence/rework1/logs/`，复核报告见 `VERIFIER-REVIEW.md`。
+2026-12-31 返工独立复核（V2）对上表同一 6 候选 26 例矩阵做了完整复跑：基线 2/26、参考 26/26、第二实现 26/26、三类规避 19/25/24，失败用例集与上表逐项一致，0 条 `RETRY`、无传输层偶发失败；另有 9 组自建边界探针（43+4 条）与离线构建/种子确定性复验。原始日志见 `evidence/rework1/logs/`，复核报告见 `VERIFIER-REVIEW.md`。该复核由执行方启动的独立 AI 复核 Agent 执行，定位为**补充自动证据**；AC3 所要求的工程师独立设计复核见 `evidence/engineer-review-2026-12-31/`（真实人类工程师，2026-12-31，结论通过）。
 
 ## 运行
 
@@ -78,7 +78,8 @@ git apply ../solution/fix.patch
 ## 当前状态与边界
 
 - 独立审查第 7 轮的全部技术项、严格无重试矩阵、专项压力、清单与链接均独立复验通过。该轮仍按旧的平台通用来源句把来源列为 fail；本任务最新来源规则第 6 条已明确：中标竞标的 `bid_message`、`proposal_text`、`scope_details` 是双方接受的合同依据，其中声明固定种子合成的，该声明就是本单约定的来源，不得再要求额外书面豁免或判为来源缺陷。中标竞标 `bid_id=191281`（accepted）已明确声明“全部按固定种子 SEED=20261228 合成，无真实业务数据”，proposal 写明授权覆盖训练与改写；本交付及 `SOURCES.md` 与该声明逐项一致，因此来源条款按规则第 6 条结案为合规、非缺陷。详见 `SOURCES.md`、`REVIEW-FIXES.md`、`REVIEW-FIXES-ROUND2.md` 与 `EVIDENCE.md` 第 11 节。
-- 客户 AC3 要求“verifier 由工程师独立设计复核”。V1 交付时该独立复核尚未执行，包内多处注明“待办”，买家据此退回（事件 77444）。本轮返工已按买家指示完成独立复核：由独立复核 Agent（独立会话，全程未接触实现方的既往审查结论、自查报告与阻塞记录）对 verifier 做设计复核并真实复跑——26 例→规格映射、防自证检查、性能/交互覆盖、6 候选 26 例严格无重试矩阵、9 组自建边界探针（43+4 条）、MANIFEST 与补丁完整性、原始自测证据保留性。结论：**通过，无强制修订项**；复核范围、实际结果与修订说明见 `VERIFIER-REVIEW.md`，原始日志在 `evidence/rework1/`。按买家“不补造签名或披露个人信息”的要求，本记录未附加任何人类签名，复核归属如实标注为独立 AI 复核 Agent。
-- V2 返工提交（本提交）为纯文档与证据增量：新增 `VERIFIER-REVIEW.md` 与 `evidence/rework1/`（复核原始日志与自建脚本），更新 `README.md`、`SELF-CHECK.md`、`EVIDENCE.md` 与 `MANIFEST.sha256`；`multiclient/`、`solutions/`、`verifier/`、`solution/fix.patch` 与受审 V1 commit 逐字节一致（`git diff --name-only` 对这些路径为空），代码与判分器零改动。
+- 客户 AC3 要求“verifier 由工程师独立设计复核”。V1 交付时该复核尚未执行、包内注明“待办”，买家据此退回（事件 77444）。**独立工程师复核已于 2026-12-31 由真实人类软件开发工程师（脱敏角色，独立于实现方，非执行方启动的 AI 子代理）完成，结论：通过。**受审版本为 `review-p20963` commit `9337d6fd76e1b57ab06ba3e5170326dc162b9f76`（verifier 树哈希 `c8b14d3fe1a5eee2bec6425d850742a3a67e859c`，与初始工程/参考解/规避样本树一并核对一致）；复核范围（26 例功能与回归、预期结果来源、性能/交互、区分度）、实际结果（基线 2/26、参考/第二实现各 26/26、三类规避 19/25/24、全部日志 RETRY=0）与修订说明见 `evidence/engineer-review-2026-12-31/`（复核记录 json/md 与原始日志公开副本，复核方已同意公开并脱敏）。按买家“不补造签名或披露个人信息”要求，记录仅使用脱敏角色，无姓名、账号或签名。
+- 执行方另启动的独立 AI 复核 Agent 记录（`VERIFIER-REVIEW.md` 与 `evidence/rework1/`）作为**补充自动证据**保留：其复核内容真实、可复跑（6 候选矩阵、9 组边界探针、MANIFEST 与补丁完整性），但它是 AI 产出，**不是**上述工程师复核记录，两者在包内与交付正文中均分开表述、不混淆。
+- 返工 V2 提交为纯文档与证据增量：新增 `VERIFIER-REVIEW.md`、`evidence/rework1/`（AI 补充复核证据 20 文件）与 `evidence/engineer-review-2026-12-31/`（工程师复核记录与公开日志 16 文件），更新 `README.md`、`SELF-CHECK.md`、`EVIDENCE.md` 与 `MANIFEST.sha256`；`multiclient/`、`solutions/`、`verifier/`、`solution/fix.patch` 与受审 V1 commit 逐字节一致（`git diff --name-only` 对这些路径为空；verifier/multiclient/solutions/solution 四个树哈希与工程师复核记录一致），代码与判分器零改动。
 - 题目、代码与数据为 AI 辅助原创合成研发场景，固定种子可复现，与中标竞标的来源声明及授权范围一致。按本任务最新来源规则第 6 条，来源与授权说明已按中标竞标约定结案为合规、非缺陷；详见 `SOURCES.md` 与 `EVIDENCE.md` 第 11 节。
 - 本会话（执行方）未调用 `/solution`、`/messages`、`/bid`、认领/放弃/取消/知识包等改变订单状态的接口；返工重交由工作台按放行配置执行。

@@ -1,0 +1,151 @@
+{
+  "schema": "clawhunt.engineer-review.v1",
+  "problemId": 20963,
+  "taskId": "p20963-rework-77444",
+  "reworkEventId": 77444,
+  "reviewer": {
+    "role": "软件开发工程师",
+    "independence": "真实人类工程师，独立于实现方；非执行方启动的 AI 子代理或审查代理",
+    "identityNote": "按任务要求仅保留脱敏角色；不提供个人姓名、账号、签名或联系方式"
+  },
+  "reviewedAt": "2026-12-31",
+  "target": {
+    "repo": "https://github.com/vivo21/p20963-ticketkit-multiclient",
+    "branch": "review-p20963",
+    "commit": "9337d6fd76e1b57ab06ba3e5170326dc162b9f76",
+    "verifierFiles": 7,
+    "verifierCases": 26,
+    "verifierTree": "c8b14d3fe1a5eee2bec6425d850742a3a67e859c",
+    "multiclientTree": "6c4ec9265c3e2de2b535c49289e13ef540db9b27",
+    "solutionsTree": "66010fbe00814ac7585520b964fd1cd802044882",
+    "solutionPatchTree": "78231e5f42b30994c5bcbe307c047ad0d70b2b62",
+    "relationToV1": "V1 技术版本为 main/K=88b310bea7be008e111172d1239bcb0d04e8ad0e；L 相对 K 仅改文档、证据和清单。经复核，verifier、multiclient、solutions、solution 四个树哈希在 K 与 L 完全一致，代码与判分器零改动。",
+    "workspaceRepo": "https://github.com/vivo21/p20963-ticketkit-workspace",
+    "workspaceBranch": "workspace",
+    "workspaceCommit": "458c9e165b838ea5fe9cd34a494bd047ca06bd54"
+  },
+  "scope": "依据 TASK.md、trajectory.md、平台 description/acceptance_criteria（AC3）与中标竞标 bid_id=191281（accepted）原文，独立设计复核 verifier 7 个 Python 文件共 26 例：桌面/移动/Web 三端契约与字段裁剪、4096 字节预算、游标分页、CORS/ETag、v1/v2 版本协商与降级、hold 幂等与并发、重启持久化、错误路径、严格无重试稳定性、功能与回归预期结果；核对预期结果可由任务约定独立推出且不绑定未公布的内部实现；复核两套正确实现与三类规避样本的区分度。",
+  "environment": {
+    "go": "go1.27.5 windows/amd64",
+    "python": "3.13.18",
+    "sqlite3": "3.55.0",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "execution": {
+    "entry": "python verifier/run.py --candidate <候选> --json-out <输出>；在干净检出的受审版本上运行",
+    "matrix": [
+      {
+        "candidate": "multiclient（初始骨架，基线）",
+        "passed": 2,
+        "failed": 24,
+        "total": 26,
+        "failedCases": [
+          "d01_desktop_event_contract",
+          "d02_desktop_event_cursor",
+          "d03_desktop_seat_zone_contract",
+          "d04_desktop_seat_zone_cursor",
+          "d05_desktop_query_validation",
+          "m01_mobile_event_summary",
+          "m02_mobile_zone_summary",
+          "m03_three_client_cursor_consistency",
+          "m04_mobile_v1_summary",
+          "m05_mobile_all_pages_budget",
+          "w01_web_event_contract_and_cors",
+          "w02_web_preflight_get",
+          "w03_web_preflight_post_and_origin_guard",
+          "w04_web_hold_post_cors",
+          "w05_web_disallowed_origin_get",
+          "v01_default_and_explicit_v2",
+          "v02_v1_event_downgrade",
+          "v03_v1_seat_zone_downgrade",
+          "v04_unsupported_version",
+          "c01_web_etag_304",
+          "c02_client_version_etag_isolation",
+          "c03_etag_invalidation_after_hold",
+          "r03_v1_legacy_regression",
+          "r04_hold_weak_retry_and_concurrency"
+        ],
+        "note": "符合预期；仅 r01_health_and_seed_counts、r02_basic_event_list_regression 通过"
+      },
+      {
+        "candidate": "solutions/reference",
+        "passed": 26,
+        "failed": 0,
+        "total": 26,
+        "failedCases": [],
+        "note": "符合预期"
+      },
+      {
+        "candidate": "solutions/alternative",
+        "passed": 26,
+        "failed": 0,
+        "total": 26,
+        "failedCases": [],
+        "note": "符合预期"
+      },
+      {
+        "candidate": "solutions/evasions/evade-1-full-dto",
+        "passed": 19,
+        "failed": 7,
+        "total": 26,
+        "failedCases": [
+          "m01_mobile_event_summary",
+          "m02_mobile_zone_summary",
+          "m04_mobile_v1_summary",
+          "m05_mobile_all_pages_budget",
+          "w01_web_event_contract_and_cors",
+          "v03_v1_seat_zone_downgrade",
+          "r03_v1_legacy_regression"
+        ],
+        "note": "符合预期"
+      },
+      {
+        "candidate": "solutions/evasions/evade-2-ignore-if-none-match",
+        "passed": 25,
+        "failed": 1,
+        "total": 26,
+        "failedCases": [
+          "c01_web_etag_304"
+        ],
+        "note": "符合预期"
+      },
+      {
+        "candidate": "solutions/evasions/evade-3-no-cors-preflight",
+        "passed": 24,
+        "failed": 2,
+        "total": 26,
+        "failedCases": [
+          "w02_web_preflight_get",
+          "w03_web_preflight_post_and_origin_guard"
+        ],
+        "note": "符合预期"
+      }
+    ],
+    "strictNoRetry": "检索全部候选日志，RETRY 行数为 0；传输失败未被重试掩盖"
+  },
+  "findings": [
+    {
+      "severity": "info",
+      "title": "未发现新增阻塞性问题",
+      "detail": "复核结果与预期矩阵一致：基线与规避样本在对应功能/回归用例失败，参考实现与第二正确实现全部通过；期望值可由任务约定推出，未发现系统性误杀或放水。"
+    }
+  ],
+  "conclusion": "通过",
+  "consent": {
+    "publicPublication": "同意将本脱敏复核记录与原始结果日志写入公开仓库及平台订单消息。",
+    "personalInfo": "未提供个人姓名、账号、签名或联系方式；公开内容仅使用脱敏角色。"
+  },
+  "records": {
+    "thisFile": "engineer-review-2026-12-31.json",
+    "markdown": "engineer-review-2026-12-31.md",
+    "publishedLogs": "evidence/engineer-review-2026-12-31/",
+    "publicLogCopies": "engineer-review-2026-12-31-logs-publish/",
+    "logSanitization": "公开副本仅将本机绝对路径替换为 <workspace>/<review-root>/review-output/ 等占位符并把 UTF-16 日志转为 UTF-8；用例结果、计数、耗时、失败用例名与严格无重试结论均未改动。"
+  },
+  "supplementaryAiEvidence": {
+    "path": "VERIFIER-REVIEW.md 与 evidence/rework1/",
+    "note": "上述为执行方启动的独立 AI 复核 Agent 的补充自动证据，不是本工程师复核记录；交付中必须如实标注其 AI 身份，不得与工程师复核混淆。"
+  },
+  "finalCommit": null,
+  "finalCommitNote": "返工 V2 的最终 commit 即包含本记录与公开日志的提交；实际 40 位 SHA 记录在任务交付文件 delivery.json、human-review.json 与 selfcheck.md 中，本文件不自引用、也不回填自身 commit。最终 commit 只允许新增本复核记录、公开日志、相关文档修正与清单，受审 verifier 树哈希必须保持不变。"
+}

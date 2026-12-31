@@ -1,0 +1,197 @@
+{
+  "passed": 25,
+  "failed": 1,
+  "total_run": 26,
+  "tests": [
+    {
+      "id": "d01_desktop_event_contract",
+      "title": "桌面端事件契约：全字段、排序与值域",
+      "group": "desktop",
+      "status": "passed",
+      "seconds": 0.707
+    },
+    {
+      "id": "d02_desktop_event_cursor",
+      "title": "桌面端事件游标完整滚动 30 场",
+      "group": "desktop",
+      "status": "passed",
+      "seconds": 0.522
+    },
+    {
+      "id": "d03_desktop_seat_zone_contract",
+      "title": "桌面端座位区契约：全字段与首屏",
+      "group": "desktop",
+      "status": "passed",
+      "seconds": 0.516
+    },
+    {
+      "id": "d04_desktop_seat_zone_cursor",
+      "title": "桌面端座位区游标完整滚动 400 个",
+      "group": "desktop",
+      "status": "passed",
+      "seconds": 0.529
+    },
+    {
+      "id": "d05_desktop_query_validation",
+      "title": "桌面端查询与客户端头错误路径",
+      "group": "desktop",
+      "status": "passed",
+      "seconds": 0.554
+    },
+    {
+      "id": "m01_mobile_event_summary",
+      "title": "移动端事件摘要：裁剪字段、页上限与 4096 字节预算",
+      "group": "mobile",
+      "status": "passed",
+      "seconds": 0.528
+    },
+    {
+      "id": "m02_mobile_zone_summary",
+      "title": "移动端座位区摘要：裁剪字段、页上限与字节预算",
+      "group": "mobile",
+      "status": "passed",
+      "seconds": 0.525
+    },
+    {
+      "id": "m03_three_client_cursor_consistency",
+      "title": "桌面/手机/Web 同 limit 游标与 ID 序列一致",
+      "group": "mobile",
+      "status": "passed",
+      "seconds": 0.581
+    },
+    {
+      "id": "m04_mobile_v1_summary",
+      "title": "移动端 v1 降级摘要：价格字符串、字节预算与字段集合",
+      "group": "mobile",
+      "status": "passed",
+      "seconds": 0.526
+    },
+    {
+      "id": "m05_mobile_all_pages_budget",
+      "title": "移动端完整翻页每页均不超 4096 字节",
+      "group": "mobile",
+      "status": "passed",
+      "seconds": 0.618
+    },
+    {
+      "id": "w01_web_event_contract_and_cors",
+      "title": "Web 端事件读取：完整字段与 CORS 响应头",
+      "group": "web",
+      "status": "passed",
+      "seconds": 0.535
+    },
+    {
+      "id": "w02_web_preflight_get",
+      "title": "Web 端 GET 预检：204、方法、允许头与缓存时长",
+      "group": "web",
+      "status": "passed",
+      "seconds": 0.513
+    },
+    {
+      "id": "w03_web_preflight_post_and_origin_guard",
+      "title": "Web 端 POST 预检与非法 Origin 拒绝",
+      "group": "web",
+      "status": "passed",
+      "seconds": 0.522
+    },
+    {
+      "id": "w04_web_hold_post_cors",
+      "title": "Web 端提交 hold：CORS 与 hold 返回结构",
+      "group": "web",
+      "status": "passed",
+      "seconds": 0.571
+    },
+    {
+      "id": "w05_web_disallowed_origin_get",
+      "title": "Web 端非法 Origin 的 GET 被拒绝且不带 CORS 放行头",
+      "group": "web",
+      "status": "passed",
+      "seconds": 0.52
+    },
+    {
+      "id": "v01_default_and_explicit_v2",
+      "title": "版本缺省与显式 v2 协商",
+      "group": "version",
+      "status": "passed",
+      "seconds": 0.527
+    },
+    {
+      "id": "v02_v1_event_downgrade",
+      "title": "v1 事件结构：价格字符串与 v2 数值一致",
+      "group": "version",
+      "status": "passed",
+      "seconds": 0.524
+    },
+    {
+      "id": "v03_v1_seat_zone_downgrade",
+      "title": "v1 座位区结构：桌面与移动端价格字符串一致",
+      "group": "version",
+      "status": "passed",
+      "seconds": 0.524
+    },
+    {
+      "id": "v04_unsupported_version",
+      "title": "未知 API 版本返回 400 与 supported 列表",
+      "group": "version",
+      "status": "passed",
+      "seconds": 0.52
+    },
+    {
+      "id": "c01_web_etag_304",
+      "title": "Web 强 ETag、304 空体、CORS 保留与弱比较",
+      "group": "cache",
+      "status": "failed",
+      "seconds": 0.525,
+      "detail": "Traceback (most recent call last):\n  File \"<REPO>\\verifier\\harness.py\", line 435, in run_all\n    test.function(harness)\n    ~~~~~~~~~~~~~^^^^^^^^^\n  File \"<REPO>\\verifier\\cases_version_cache.py\", line 158, in c01\n    assert_status(not_modified, 304, \"web 304\")\n    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<REPO>\\verifier\\harness.py\", line 390, in assert_status\n    assert response.status == expected, (\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: web 304: status=200, want 304; body={\"api_version\":\"v2\",\"client\":\"web\",\"items\":[{\"available_seats\":7571,\"code\":\"EV-0001\",\"currency\":\"CNY\",\"description\":\"青岚体育中心·春夜音乐会 01 在青岚体育中心举办，共 400 个座位区；票价从 60.00 元起，适合晚间观演。\",\"id\":1,\"name\":\"青岚体育中心·春夜音乐会 01\",\"price_max_minor\":8400,\"price_min_minor\":6000,\"seat_zone_count\":400,\"starts_at\":\"2027-01-05T19:00:00Z\",\"status\":\"on_sale\",\"venue\":\"青岚体育中心\"},{\"available_seats\":7608,\"code\":\"EV-0002\",\"currency\":\"CNY\",\"description\":\"星港演艺中心·城市光影秀 01 在星港演艺中心举办，共 400 个座位区；票价从 48.00 元起，适合晚间观演。\",\"id\":2,\"name\":\"星港演艺中\n"
+    },
+    {
+      "id": "c02_client_version_etag_isolation",
+      "title": "客户端与版本的 ETag 隔离、旧 ETag 不复用",
+      "group": "cache",
+      "status": "passed",
+      "seconds": 0.565
+    },
+    {
+      "id": "c03_etag_invalidation_after_hold",
+      "title": "hold 后座位区与事件 ETag 失效并反映余量",
+      "group": "cache",
+      "status": "passed",
+      "seconds": 0.531
+    },
+    {
+      "id": "r01_health_and_seed_counts",
+      "title": "健康检查与 seed_multiclient 固定种子计数",
+      "group": "regression",
+      "status": "passed",
+      "seconds": 0.973
+    },
+    {
+      "id": "r02_basic_event_list_regression",
+      "title": "基础事件列表：limit 20 返回 20/30 且 id 唯一",
+      "group": "regression",
+      "status": "passed",
+      "seconds": 0.521
+    },
+    {
+      "id": "r03_v1_legacy_regression",
+      "title": "v1 旧客户端事件读取保持兼容",
+      "group": "regression",
+      "status": "passed",
+      "seconds": 0.528
+    },
+    {
+      "id": "r04_hold_weak_retry_and_concurrency",
+      "title": "弱网同键重试只扣一次与多端并发不超卖",
+      "group": "regression",
+      "status": "passed",
+      "seconds": 1.073
+    }
+  ],
+  "candidate": "solutions/evasions/evade-2-ignore-if-none-match",
+  "versions": {
+    "go": "go version go1.27.5 windows/amd64",
+    "python": "3.13.18",
+    "sqlite3": "3.55.0",
+    "platform": "Windows-11-10.0.26300-SP0"
+  }
+}
